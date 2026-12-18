@@ -1,0 +1,4855 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#9e3a2b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>JENDERAL — Offline Card Game</title>
+
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & IDENTITAS VISUAL (PRD Bagian 6 & Master Prompt Bagian 4)
+       - Latar merah bata
+       - Meja biru tua sudut membulat + garis tepi kuning/oranye
+       - Kartu putih besar & jelas
+       - Label pemain kapsul, tombol bulat minimalis
+       ========================================================================= */
+    :root {
+      --bg-brick: #9c382a;
+      --bg-brick-dark: #822c20;
+      --table-blue: #183a5c;
+      --table-blue-inner: #13304d;
+      --accent-gold: #f0a830;
+      --accent-gold-hover: #f7ba4d;
+      --accent-gold-dark: #c98216;
+      --card-white: #ffffff;
+      --card-border: #d7dee6;
+      --suit-black: #182230;
+      --suit-red: #d62828;
+      --text-light: #fdfbf7;
+      --text-muted: #d6e2ee;
+      --pill-bg: #10273e;
+      --pill-border: #f0a830;
+      --danger: #e63946;
+      --success: #2a9d5c;
+      --surface-panel: #14314f;
+      --radius-table: 34px;
+      --radius-pill: 9999px;
+      --radius-card: 10px;
+      --font-main: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --trans-fast: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      --trans-med: 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-brick);
+      color: var(--text-light);
+      font-family: var(--font-main);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Mode tanpa animasi (PRD NFR-04 & Master Prompt Bagian 5) */
+    body.no-animations *,
+    body.no-animations *::before,
+    body.no-animations *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body:not(.force-animations) *,
+      body:not(.force-animations) *::before,
+      body:not(.force-animations) *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    /* =========================================================================
+       2. APP SHELL — PORTRAIT-FIRST UNTUK HP & PROPORSIONAL DI LAPTOP
+       ========================================================================= */
+    #app {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      background-color: var(--bg-brick);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .app-frame {
+      width: 100%;
+      max-width: 560px; /* Proporsional di laptop sambil tetap lega di HP portrait */
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding: env(safe-area-inset-top, 0px) 10px env(safe-area-inset-bottom, 0px) 10px;
+    }
+
+    @media (min-width: 768px) {
+      .app-frame {
+        max-width: 640px;
+        padding: 12px 18px;
+      }
+    }
+
+    /* Screen Switching */
+    .screen {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* =========================================================================
+       3. KOMPONEN UMUM: TOMBOL BULAT, KAPSUL, PANEL MINIMALIS
+       ========================================================================= */
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      min-width: 42px;
+      border-radius: 50%;
+      border: 2px solid var(--accent-gold);
+      background-color: var(--pill-bg);
+      color: var(--text-light);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform var(--trans-fast), background-color var(--trans-fast);
+    }
+
+    .icon-btn:hover {
+      background-color: var(--table-blue);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    .icon-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .btn {
+      border: none;
+      border-radius: var(--radius-pill);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.98rem;
+      padding: 13px 22px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform var(--trans-fast), background-color var(--trans-fast), opacity var(--trans-fast);
+      min-height: 46px;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--accent-gold);
+      color: #162436;
+      border: 2px solid #ffd27d;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-gold-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--pill-bg);
+      color: var(--text-light);
+      border: 2px solid var(--accent-gold);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--table-blue);
+    }
+
+    .btn-danger {
+      background-color: var(--danger);
+      color: #ffffff;
+      border: 2px solid #ff8c94;
+    }
+
+    .btn-ghost {
+      background-color: rgba(16, 39, 62, 0.72);
+      color: var(--text-light);
+      border: 1.5px solid rgba(240, 168, 48, 0.55);
+      padding: 8px 14px;
+      min-height: 36px;
+      font-size: 0.82rem;
+    }
+
+    .card-panel {
+      background-color: var(--table-blue);
+      border: 3px solid var(--accent-gold);
+      border-radius: 26px;
+      padding: 20px;
+      width: 100%;
+    }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 2px;
+    }
+
+    .scroll-area::-webkit-scrollbar {
+      width: 6px;
+    }
+    .scroll-area::-webkit-scrollbar-thumb {
+      background: rgba(240, 168, 48, 0.5);
+      border-radius: 99px;
+    }
+
+    /* =========================================================================
+       4. LAYAR BERANDA (HOME SCREEN)
+       ========================================================================= */
+    .home-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 4px;
+      overflow-y: auto;
+    }
+
+    .brand-emblem {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .mini-logo-card {
+      width: 38px;
+      height: 52px;
+      background: var(--card-white);
+      border-radius: 7px;
+      border: 2px solid var(--accent-gold);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      line-height: 1.05;
+      color: var(--suit-black);
+    }
+
+    .mini-logo-card.red {
+      color: var(--suit-red);
+      transform: translateY(-4px);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 2.2rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--text-light);
+      text-align: center;
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.88rem;
+      color: #ffe3b0;
+      letter-spacing: 0.04em;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .difficulty-picker {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .diff-chip {
+      background: var(--pill-bg);
+      border: 2px solid rgba(240, 168, 48, 0.4);
+      color: var(--text-muted);
+      border-radius: var(--radius-pill);
+      padding: 10px 6px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all var(--trans-fast);
+    }
+
+    .diff-chip.selected {
+      background: var(--accent-gold);
+      border-color: #ffd27d;
+      color: #162436;
+    }
+
+    .home-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .home-secondary-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .home-secondary-row .btn {
+      padding: 10px 8px;
+      font-size: 0.83rem;
+      min-height: 44px;
+    }
+
+    .offline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(16, 39, 62, 0.85);
+      border: 1.5px solid rgba(240, 168, 48, 0.5);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .status-dot.offline {
+      background: var(--accent-gold);
+    }
+
+    /* =========================================================================
+       5. LAYAR MEJA PERMAINAN (GAME TABLE SCREEN)
+       ========================================================================= */
+    .table-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 2px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .topbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .match-badge {
+      background: var(--pill-bg);
+      border: 1.5px solid var(--accent-gold);
+      border-radius: var(--radius-pill);
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #ffe3b0;
+      white-space: nowrap;
+    }
+
+    /* Area Utama Meja Biru + 3 BOT */
+    .arena-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding: 4px 0 6px;
+    }
+
+    /* BOT Utara (Atas) */
+    .bot-top-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: -14px;
+      z-index: 4;
+      flex-shrink: 0;
+    }
+
+    .arena-middle-row {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    /* Meja Permainan Biru Tua + Garis Kuning/Oranye */
+    .game-table {
+      width: 100%;
+      height: 100%;
+      min-height: 210px;
+      background-color: var(--table-blue);
+      border: 4px solid var(--accent-gold);
+      border-radius: var(--radius-table);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 26px 46px 16px;
+      overflow: hidden;
+    }
+
+    .game-table::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: calc(var(--radius-table) - 8px);
+      border: 1.5px solid rgba(240, 168, 48, 0.25);
+      pointer-events: none;
+    }
+
+    /* BOT Kiri & Kanan */
+    .bot-side-zone {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .bot-side-zone.left {
+      left: -4px;
+    }
+
+    .bot-side-zone.right {
+      right: -4px;
+    }
+
+    /* Label Nama Pemain Berbentuk Kapsul */
+    .player-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--pill-bg);
+      border: 2px solid rgba(240, 168, 48, 0.55);
+      border-radius: var(--radius-pill);
+      padding: 4px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-light);
+      white-space: nowrap;
+      transition: border-color var(--trans-fast), background-color var(--trans-fast), transform var(--trans-fast);
+    }
+
+    .player-pill.is-turn {
+      background-color: var(--accent-gold);
+      border-color: #fff2cc;
+      color: #162436;
+      transform: scale(1.04);
+    }
+
+    .player-pill.is-finished {
+      border-color: var(--success);
+      background-color: #143d2a;
+      color: #d4f8e3;
+    }
+
+    .player-pill.is-bombed {
+      border-color: var(--danger);
+      background-color: #4a151b;
+      color: #ffd6da;
+    }
+
+    .card-count-chip {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 1px 6px;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .player-pill.is-turn .card-count-chip {
+      background: rgba(22, 36, 54, 0.18);
+    }
+
+    .bot-status-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(16, 39, 62, 0.92);
+      border: 1px solid rgba(240, 168, 48, 0.45);
+      color: #ffe3b0;
+      min-height: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .bot-status-tag.hidden {
+      visibility: hidden;
+    }
+
+    .bot-status-tag.tag-pass {
+      color: #c7d4e2;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .bot-status-tag.tag-bomb {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: #ffd6da;
+    }
+
+    .bot-status-tag.tag-rank {
+      background: var(--success);
+      color: #ffffff;
+      border-color: #b7f5d0;
+    }
+
+    /* Tumpukan Kartu Tertutup BOT (NEVER reveals BOT cards) */
+    .bot-card-stack {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 30px;
+    }
+
+    .mini-card-back {
+      width: 21px;
+      height: 30px;
+      border-radius: 4px;
+      background-color: #1f4e7a;
+      border: 1.5px solid #fdfbf7;
+      margin-left: -13px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .mini-card-back:first-child {
+      margin-left: 0;
+    }
+
+    .mini-card-back::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 2px;
+      border: 1px solid rgba(240, 168, 48, 0.65);
+    }
+
+    /* Area Tengah Meja: Permainan Aktif */
+    .table-center-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      z-index: 2;
+      text-align: center;
+    }
+
+    .combo-label-pill {
+      background: rgba(16, 39, 62, 0.9);
+      border: 1.5px solid rgba(240, 168, 48, 0.65);
+      border-radius: var(--radius-pill);
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #ffe3b0;
+      max-width: 92%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .combo-label-pill.is-bomb {
+      background: var(--danger);
+      border-color: #ffd27d;
+      color: #ffffff;
+    }
+
+    .active-cards-area {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 98px;
+      padding: 4px 6px;
+    }
+
+    .empty-table-hint {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      opacity: 0.85;
+      padding: 12px 16px;
+      border: 1.5px dashed rgba(240, 168, 48, 0.4);
+      border-radius: 16px;
+    }
+
+    .table-owner-note {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      min-height: 18px;
+    }
+
+    /* =========================================================================
+       6. DESAIN KARTU REMI PUTIH (FOKUS UTAMA, BESAR & NYAMAN DISENTUH)
+       ========================================================================= */
+    .playing-card {
+      width: 66px;
+      height: 96px;
+      min-width: 66px;
+      background-color: var(--card-white);
+      border: 2px solid var(--card-border);
+      border-radius: var(--radius-card);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px 6px;
+      color: var(--suit-black);
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform var(--trans-fast), border-color var(--trans-fast), opacity var(--trans-fast);
+    }
+
+    .playing-card.suit-red {
+      color: var(--suit-red);
+    }
+
+    .playing-card.on-table {
+      width: 60px;
+      height: 88px;
+      min-width: 60px;
+      cursor: default;
+      margin-left: -18px;
+    }
+
+    .playing-card.on-table:first-child {
+      margin-left: 0;
+    }
+
+    .card-corner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      width: 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card-corner.bottom {
+      align-self: flex-end;
+      transform: rotate(180deg);
+    }
+
+    .card-rank {
+      font-size: 1.05rem;
+      letter-spacing: -0.04em;
+    }
+
+    .card-suit-sm {
+      font-size: 0.86rem;
+      margin-top: 1px;
+    }
+
+    .card-suit-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 1.95rem;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    /* Ilustrasi wajah kartu lokal (SVG offline) khusus J, Q, K, dan A */
+    .card-face-art {
+      position: absolute;
+      inset: 3px;
+      z-index: 1;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-face-art svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .playing-card.on-table .card-rank {
+      font-size: 0.95rem;
+    }
+    .playing-card.on-table .card-suit-center {
+      font-size: 1.7rem;
+    }
+
+    /* Area Tangan Pemain Manusia (Bawah) */
+    .human-zone {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 4px 0 8px;
+    }
+
+    .human-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 2px;
+    }
+
+    .selection-preview {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(16, 39, 62, 0.85);
+      border: 1.5px solid rgba(240, 168, 48, 0.45);
+      color: #ffe3b0;
+      max-width: 56%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .selection-preview.valid {
+      background: #14452b;
+      border-color: #5cd690;
+      color: #d9ffe8;
+    }
+
+    .selection-preview.invalid {
+      background: #52181f;
+      border-color: #ff8c94;
+      color: #ffdce0;
+    }
+
+    /* Horizontal Scroll untuk Tangan Kartu Panjang (PRD 6.2 & NFR-10) */
+    .hand-scroll-container {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: visible;
+      -webkit-overflow-scrolling: touch;
+      padding: 20px 8px 6px;
+      display: flex;
+      justify-content: safe center;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(240, 168, 48, 0.55) transparent;
+    }
+
+    .hand-scroll-container::-webkit-scrollbar {
+      height: 5px;
+    }
+    .hand-scroll-container::-webkit-scrollbar-thumb {
+      background: rgba(240, 168, 48, 0.55);
+      border-radius: 99px;
+    }
+
+    .hand-cards {
+      display: inline-flex;
+      align-items: flex-end;
+      padding: 0 6px;
+    }
+
+    .hand-cards .playing-card {
+      margin-left: -20px;
+      touch-action: manipulation;
+    }
+
+    .hand-cards .playing-card:first-child {
+      margin-left: 0;
+    }
+
+    .hand-cards .playing-card.selected {
+      transform: translateY(-16px);
+      border: 3px solid var(--accent-gold);
+      z-index: 20;
+    }
+
+    .hand-cards .playing-card.dimmed:not(.selected) {
+      opacity: 0.62;
+    }
+
+    .hand-cards .playing-card.must-include-3c {
+      box-shadow: 0 0 0 2px #ffe3b0;
+    }
+
+    /* Baris Kontrol Aksi Pemain */
+    .action-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 2px 0;
+    }
+
+    .action-main-group {
+      display: flex;
+      flex: 1;
+      gap: 8px;
+    }
+
+    .action-main-group .btn {
+      flex: 1;
+      padding: 11px 12px;
+      min-height: 46px;
+      font-size: 0.94rem;
+    }
+
+    /* =========================================================================
+       7. TOAST / PESAN SINGKAT & MODAL KUSTOM (TANPA ALERT / CONFIRM)
+       ========================================================================= */
+    .toast-banner {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #10273e;
+      color: var(--text-light);
+      border: 2px solid var(--accent-gold);
+      border-radius: var(--radius-pill);
+      padding: 8px 16px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      max-width: 92%;
+      text-align: center;
+      transition: opacity var(--trans-fast), transform var(--trans-fast);
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-banner.type-error {
+      background: #611922;
+      border-color: #ff8c94;
+    }
+
+    .toast-banner.type-bomb {
+      background: #b51d29;
+      border-color: #ffd27d;
+    }
+
+    .toast-banner.type-success {
+      background: #164d30;
+      border-color: #7ee3a8;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 20, 32, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--table-blue);
+      border: 3px solid var(--accent-gold);
+      border-radius: 24px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #ffe3b0;
+    }
+
+    .modal-body {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--text-light);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    /* =========================================================================
+       8. LAYAR SEKUNDER: PENGATURAN, PANDUAN, STATISTIK, HASIL AKHIR
+       ========================================================================= */
+    .subscreen-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 2px 12px;
+      flex-shrink: 0;
+    }
+
+    .subscreen-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-light);
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(240, 168, 48, 0.22);
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .setting-label {
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .setting-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      width: 50px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background-color: var(--pill-bg);
+      border: 2px solid rgba(240, 168, 48, 0.55);
+      border-radius: 99px;
+      cursor: pointer;
+      transition: background-color var(--trans-fast);
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: var(--text-light);
+      transition: transform var(--trans-fast);
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--accent-gold);
+      border-color: #ffd27d;
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(22px);
+      background: #162436;
+    }
+
+    /* Panduan & Statistik */
+    .guide-section {
+      margin-bottom: 16px;
+    }
+
+    .guide-section h3 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+      color: #ffe3b0;
+    }
+
+    .guide-section p, .guide-section li {
+      margin: 0 0 6px;
+      font-size: 0.87rem;
+      line-height: 1.5;
+      color: var(--text-light);
+    }
+
+    .guide-section ul {
+      padding-left: 18px;
+      margin: 4px 0;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-tile {
+      background: var(--pill-bg);
+      border: 1.5px solid rgba(240, 168, 48, 0.4);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--accent-gold);
+    }
+
+    .stat-key {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Peringkat Hasil Akhir */
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 18px;
+    }
+
+    .rank-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--pill-bg);
+      border: 2px solid rgba(240, 168, 48, 0.35);
+    }
+
+    .rank-item.rank-1 {
+      border-color: var(--accent-gold);
+      background: rgba(240, 168, 48, 0.16);
+    }
+
+    .rank-item.is-human {
+      box-shadow: inset 0 0 0 1px #ffe3b0;
+    }
+
+    .rank-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rank-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--table-blue);
+      border: 2px solid var(--accent-gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.92rem;
+    }
+
+    .rank-item.rank-1 .rank-badge {
+      background: var(--accent-gold);
+      color: #162436;
+    }
+
+    .rank-note {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    /* Panel QA / Unit Test Output */
+    .qa-log {
+      background: #0c1d2e;
+      border: 1.5px solid rgba(240, 168, 48, 0.4);
+      border-radius: 12px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.74rem;
+      line-height: 1.45;
+      color: #d9ffe8;
+      max-height: 220px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      margin-top: 10px;
+    }
+
+    /* Animasi Pembagian Kartu Satu Per Satu (Dealing) */
+    .deal-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+      overflow: hidden;
+    }
+
+    .deal-deck-center {
+      position: absolute;
+      width: 34px;
+      height: 48px;
+      border-radius: 6px;
+      background-color: #1f4e7a;
+      border: 2px solid #fdfbf7;
+      box-shadow: 0 3px 0 #143657, 0 5px 0 #fdfbf7, 0 7px 12px rgba(0, 0, 0, 0.35);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .deal-deck-center::after {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border-radius: 3px;
+      border: 1.5px solid rgba(240, 168, 48, 0.72);
+    }
+
+    .flying-deal-card {
+      position: absolute;
+      width: 24px;
+      height: 34px;
+      border-radius: 4px;
+      background-color: #1f4e7a;
+      border: 1.5px solid #fdfbf7;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+      transform: translate(-50%, -50%);
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    .flying-deal-card::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 2px;
+      border: 1px solid rgba(240, 168, 48, 0.65);
+    }
+
+    .hand-cards .playing-card.deal-hidden {
+      opacity: 0;
+      transform: translateY(-16px) scale(0.84);
+      pointer-events: none;
+    }
+
+    /* Responsive kecil (HP layar pendek) */
+    @media (max-height: 670px) {
+      .playing-card {
+        width: 58px;
+        height: 84px;
+        min-width: 58px;
+      }
+      .playing-card.on-table {
+        width: 54px;
+        height: 78px;
+        min-width: 54px;
+      }
+      .card-suit-center {
+        font-size: 1.65rem;
+      }
+      .hand-scroll-container {
+        padding-top: 16px;
+      }
+      .game-table {
+        min-height: 175px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="app-frame">
+      <!-- Pesan singkat non-blocking (pengganti alert) -->
+      <div id="toast" class="toast-banner" role="status" aria-live="polite"></div>
+
+      <!-- =================================================================
+           LAYAR 1: BERANDA (HOME)
+           ================================================================= -->
+      <section id="screen-home" class="screen active" aria-label="Beranda Jenderal">
+        <div class="home-wrap">
+          <div class="offline-pill">
+            <span id="net-dot" class="status-dot"></span>
+            <span id="net-label">Siap Dimainkan Offline (Lokal)</span>
+          </div>
+
+          <div class="brand-emblem" aria-hidden="true">
+            <div class="mini-logo-card"><span>3</span><span>♣</span></div>
+            <div class="mini-logo-card red"><span>A</span><span>♦</span></div>
+            <div class="mini-logo-card"><span>2</span><span>♠</span></div>
+          </div>
+
+          <div>
+            <h1 class="brand-title">JENDERAL</h1>
+            <p class="brand-subtitle">OFFLINE CARD GAME • 1 PEMAIN vs 3 BOT</p>
+          </div>
+
+          <div class="card-panel">
+            <div style="font-size:0.84rem; font-weight:700; color:#ffe3b0; text-align:center;">
+              Pilih Tingkat Kesulitan BOT
+            </div>
+            <div class="difficulty-picker" id="home-difficulty-picker">
+              <button type="button" class="diff-chip" data-diff="easy">Mudah</button>
+              <button type="button" class="diff-chip selected" data-diff="normal">Normal</button>
+              <button type="button" class="diff-chip" data-diff="hard">Sulit</button>
+            </div>
+
+            <div class="home-actions">
+              <button type="button" id="btn-start-match" class="btn btn-primary">
+                Mulai Permainan
+              </button>
+              <div class="home-secondary-row">
+                <button type="button" class="btn btn-secondary" data-nav="guide">Panduan</button>
+                <button type="button" class="btn btn-secondary" data-nav="stats">Statistik</button>
+                <button type="button" class="btn btn-secondary" data-nav="settings">Atur</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:0.75rem; color:#f6d9cc; text-align:center; opacity:0.9;">
+            Urutan Simbol: ♣ &lt; ♥ &lt; ♦ &lt; ♠ &nbsp;|&nbsp; Pembuka: 3♣
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           LAYAR 2: MEJA PERMAINAN (GAME TABLE)
+           ================================================================= -->
+      <section id="screen-table" class="screen" aria-label="Meja Permainan">
+        <!-- Baris atas utilitas -->
+        <header class="table-topbar">
+          <div class="topbar-group">
+            <button type="button" id="btn-table-menu" class="icon-btn" title="Menu Beranda" aria-label="Kembali ke Beranda">
+              <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <span id="table-diff-badge" class="match-badge">BOT Normal</span>
+          </div>
+          <div class="topbar-group">
+            <button type="button" id="btn-table-guide" class="icon-btn" title="Panduan Aturan" aria-label="Panduan Aturan">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3"/><circle cx="12" cy="17.5" r="0.6" fill="currentColor"/></svg>
+            </button>
+            <button type="button" id="btn-table-sound" class="icon-btn" title="Suara" aria-label="Aktifkan atau Matikan Suara">
+              <svg id="icon-sound-svg" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+            </button>
+            <button type="button" id="btn-table-settings" class="icon-btn" title="Pengaturan" aria-label="Pengaturan">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Arena Meja Biru + 3 Pemain BOT -->
+        <main class="arena-stage">
+          <!-- BOT 2 (Atas / Utara) -->
+          <div class="bot-top-zone">
+            <div class="bot-card-stack" id="bot-stack-2" aria-hidden="true"></div>
+            <div class="player-pill" id="pill-2">
+              <span id="name-2">BOT Utara</span>
+              <span class="card-count-chip" id="count-2">13</span>
+            </div>
+            <div class="bot-status-tag hidden" id="status-2"></div>
+          </div>
+
+          <div class="arena-middle-row">
+            <!-- BOT 1 (Kiri / Barat) -->
+            <div class="bot-side-zone left">
+              <div class="bot-card-stack" id="bot-stack-1" aria-hidden="true"></div>
+              <div class="player-pill" id="pill-1">
+                <span id="name-1">BOT Barat</span>
+                <span class="card-count-chip" id="count-1">13</span>
+              </div>
+              <div class="bot-status-tag hidden" id="status-1"></div>
+            </div>
+
+            <!-- Meja Biru -->
+            <div class="game-table">
+              <div class="table-center-content">
+                <div class="combo-label-pill" id="table-combo-label">Menunggu Pembukaan 3♣</div>
+                <div class="active-cards-area" id="active-cards-area">
+                  <div class="empty-table-hint">Meja Kosong — Silakan Buka Trik</div>
+                </div>
+                <div class="table-owner-note" id="table-owner-note"></div>
+              </div>
+            </div>
+
+            <!-- BOT 3 (Kanan / Timur) -->
+            <div class="bot-side-zone right">
+              <div class="bot-card-stack" id="bot-stack-3" aria-hidden="true"></div>
+              <div class="player-pill" id="pill-3">
+                <span id="name-3">BOT Timur</span>
+                <span class="card-count-chip" id="count-3">13</span>
+              </div>
+              <div class="bot-status-tag hidden" id="status-3"></div>
+            </div>
+          </div>
+        </main>
+
+        <!-- Area Pemain Manusia (Bawah) -->
+        <footer class="human-zone">
+          <div class="human-meta-bar">
+            <div class="player-pill" id="pill-0">
+              <span>Anda</span>
+              <span class="card-count-chip" id="count-0">13</span>
+            </div>
+            <div id="selection-preview" class="selection-preview">Pilih kartu</div>
+          </div>
+
+          <div class="hand-scroll-container" id="hand-scroll">
+            <div class="hand-cards" id="human-hand"></div>
+          </div>
+
+          <div class="action-controls">
+            <button type="button" id="btn-sort" class="icon-btn" title="Urutkan Kartu (Angka / Simbol)" aria-label="Urutkan Kartu">
+              <svg viewBox="0 0 24 24"><path d="M3 6h13"/><path d="M3 12h9"/><path d="M3 18h5"/><path d="M18 6v12"/><path d="M15 15l3 3 3-3"/></svg>
+            </button>
+            <button type="button" id="btn-clear-sel" class="icon-btn" title="Batal Pilih Kartu" aria-label="Batal Pilih">
+              <svg viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+            </button>
+            <div class="action-main-group">
+              <button type="button" id="btn-pass" class="btn btn-secondary">Pass</button>
+              <button type="button" id="btn-play" class="btn btn-primary">Mainkan</button>
+            </div>
+          </div>
+        </footer>
+      </section>
+
+      <!-- =================================================================
+           LAYAR 3: HASIL AKHIR (RESULTS)
+           ================================================================= -->
+      <section id="screen-result" class="screen" aria-label="Hasil Akhir Pertandingan">
+        <div class="home-wrap">
+          <div class="card-panel">
+            <h2 style="margin:0 0 4px; text-align:center; color:#ffe3b0; font-size:1.5rem;">
+              Pertandingan Selesai
+            </h2>
+            <p id="result-subtitle" style="margin:0 0 12px; text-align:center; font-size:0.86rem; color:var(--text-muted);"></p>
+
+            <div class="rank-list" id="result-rank-list"></div>
+
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <button type="button" id="btn-play-again" class="btn btn-primary">Main Lagi</button>
+              <button type="button" id="btn-result-home" class="btn btn-secondary">Kembali ke Beranda</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           LAYAR 4: PENGATURAN & DIAGNOSTIK QA (SETTINGS)
+           ================================================================= -->
+      <section id="screen-settings" class="screen" aria-label="Pengaturan">
+        <header class="subscreen-header">
+          <button type="button" class="icon-btn" data-back aria-label="Kembali">
+            <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <h2 class="subscreen-title">Pengaturan</h2>
+        </header>
+
+        <div class="scroll-area">
+          <div class="card-panel" style="margin-bottom:14px;">
+            <div style="font-size:0.82rem; font-weight:800; color:#ffe3b0; margin-bottom:6px;">
+              UMUM & KENYAMANAN
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Tingkat Kesulitan BOT</div>
+                <div class="setting-desc">Berlaku untuk pertandingan baru</div>
+              </div>
+              <select id="set-difficulty" style="background:var(--pill-bg); color:var(--text-light); border:2px solid var(--accent-gold); border-radius:12px; padding:6px 10px; font-weight:700;">
+                <option value="easy">Mudah</option>
+                <option value="normal">Normal</option>
+                <option value="hard">Sulit</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Efek Suara Lokal</div>
+                <div class="setting-desc">Audio ringan Web Audio (tanpa internet)</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="set-sound" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Animasi Permainan</div>
+                <div class="setting-desc">Matikan untuk perangkat sangat ringan</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="set-animations" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card-panel" style="margin-bottom:14px;">
+            <div style="font-size:0.82rem; font-weight:800; color:#ffe3b0; margin-bottom:6px;">
+              KONFIGURASI ATURAN (KEPUTUSAN OQ-01 & OQ-02)
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Pembukaan 3♣ Boleh Kombinasi</div>
+                <div class="setting-desc">Nonaktif = wajib kartu tunggal 3♣ (rekomendasi PRD)</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="set-oq01" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Straight Flush Boleh Memuat 2</div>
+                <div class="setting-desc">Urutan linear 3..A-2 tanpa wrap-around</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="set-oq02" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card-panel" style="margin-bottom:14px;">
+            <div style="font-size:0.82rem; font-weight:800; color:#ffe3b0; margin-bottom:6px;">
+              QA & PENGUJIAN GAME ENGINE
+            </div>
+            <p style="margin:0 0 10px; font-size:0.8rem; color:var(--text-muted); line-height:1.45;">
+              Jalankan pengujian unit otomatis aturan Jenderal (dek, kombinasi, perbandingan, Pass, hukuman Bom, keadilan BOT) serta simulasi 120 pertandingan penuh BOT vs BOT.
+            </p>
+            <button type="button" id="btn-run-qa" class="btn btn-primary" style="width:100%;">
+              Jalankan Unit Test & Simulasi BOT
+            </button>
+            <div id="qa-log" class="qa-log" style="display:none;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           LAYAR 5: PANDUAN ATURAN (GUIDE)
+           ================================================================= -->
+      <section id="screen-guide" class="screen" aria-label="Panduan Aturan Jenderal">
+        <header class="subscreen-header">
+          <button type="button" class="icon-btn" data-back aria-label="Kembali">
+            <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <h2 class="subscreen-title">Panduan Aturan Jenderal</h2>
+        </header>
+
+        <div class="scroll-area">
+          <div class="card-panel" style="margin-bottom:14px;">
+            <div class="guide-section">
+              <h3>1. Persiapan & Pembukaan</h3>
+              <ul>
+                <li>1 dek standar <strong>52 kartu</strong> tanpa Joker, dibagi rata <strong>13 kartu</strong> untuk 4 pemain.</li>
+                <li>Pemegang <strong>3♣ (Tiga Keriting)</strong> memulai permainan dan wajib menyertakan 3♣ pada langkah pembuka.</li>
+              </ul>
+            </div>
+
+            <div class="guide-section">
+              <h3>2. Urutan Nilai Kartu</h3>
+              <ul>
+                <li><strong>Angka (terendah → tertinggi):</strong> 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K, A, <strong>2</strong>.</li>
+                <li><strong>Simbol (terendah → tertinggi):</strong> <strong>♣ Keriting &lt; ♥ Hati &lt; ♦ Wajik &lt; ♠ Sekop</strong>.</li>
+              </ul>
+            </div>
+
+            <div class="guide-section">
+              <h3>3. Kombinasi Sah & Perbandingan</h3>
+              <ul>
+                <li><strong>Kartu Tunggal (1 kartu):</strong> Angka lebih tinggi menang; jika sama, simbol lebih tinggi menang.</li>
+                <li><strong>Straight Flush (tepat 3 atau 5 kartu):</strong> Simbol sama & angka berurutan (panjang harus sama saat merespons). Bandingkan angka kartu tertinggi; jika sama, simbol kartu tertinggi menang.</li>
+                <li><strong>Full House (5 kartu):</strong> 3 kartu seangka (triplet) + 2 kartu seangka (pair). Bandingkan angka triplet terlebih dahulu, lalu pair.</li>
+                <li><strong>Bom (4 kartu seangka):</strong> <strong>Hanya boleh dipakai untuk merespons kartu tunggal 2 atau Bom lain.</strong> Bom dengan angka lebih tinggi mengalahkan Bom lebih rendah.</li>
+              </ul>
+            </div>
+
+            <div class="guide-section">
+              <h3>4. Aturan Khusus Kartu 2</h3>
+              <p>Kartu tunggal <strong>2</strong> hanya dapat dikalahkan oleh kartu tunggal <strong>2 bersimbol lebih tinggi</strong> atau oleh <strong>Bom</strong>. Straight Flush dan Full House <strong>tidak dapat</strong> mengalahkan kartu 2.</p>
+            </div>
+
+            <div class="guide-section">
+              <h3>5. Aturan Pass Khusus Jenderal</h3>
+              <p><strong>Pass tidak mengunci pemain sampai trik selesai!</strong> Jika pemain lain kemudian mengeluarkan respons baru yang sah, semua pemain aktif (termasuk yang sebelumnya Pass) kembali berhak merespons.</p>
+            </div>
+
+            <div class="guide-section" style="margin-bottom:0;">
+              <h3>6. Hukuman Bom & Penentuan Posisi</h3>
+              <ul>
+                <li>Pemain yang menghabiskan kartu lebih dulu memperoleh posisi penyelesaian berikutnya (Juara 1, 2, dst.).</li>
+                <li>Jika <strong>Bom</strong> seorang pemain dikalahkan oleh Bom yang lebih tinggi, pemilik Bom yang kalah langsung terkena hukuman dan mendapat <strong>posisi terakhir yang masih tersedia</strong> (misal Posisi 4).</li>
+                <li>Jika pemain menghabiskan seluruh kartunya menggunakan Bom, posisi selesainya langsung berlaku.</li>
+                <li>Permainan berakhir setelah keempat posisi terisi.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           LAYAR 6: STATISTIK LOKAL (STATISTICS)
+           ================================================================= -->
+      <section id="screen-stats" class="screen" aria-label="Statistik Lokal">
+        <header class="subscreen-header">
+          <button type="button" class="icon-btn" data-back aria-label="Kembali">
+            <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <h2 class="subscreen-title">Statistik Lokal</h2>
+        </header>
+
+        <div class="scroll-area">
+          <div class="card-panel" style="margin-bottom:14px;">
+            <div class="stat-grid" id="stats-grid"></div>
+            <button type="button" id="btn-reset-stats" class="btn btn-danger" style="width:100%;">
+              Reset Statistik Lokal
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Modal Konfirmasi Kustom (NO window.confirm / window.alert) -->
+    <div id="custom-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-box">
+        <h3 id="modal-title" class="modal-title">Konfirmasi</h3>
+        <p id="modal-body" class="modal-body"></p>
+        <div class="modal-actions">
+          <button type="button" id="modal-cancel" class="btn btn-secondary" style="min-height:40px; padding:8px 16px;">Batal</button>
+          <button type="button" id="modal-confirm" class="btn btn-primary" style="min-height:40px; padding:8px 16px;">Ya</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =======================================================================
+         MODUL A: CONSTANTS & RULE CONFIGURATION
+         Sumber kebenaran nilai numerik rank, simbol, dan jenis kombinasi.
+         PRD 5.2: Rank 3..A, 2 | Suit ♣ < ♥ < ♦ < ♠
+         ======================================================================= */
+      const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+      const RANK_2 = 12;
+      const RANK_3 = 0;
+
+      // Keempat simbol berkedudukan sama (hanya identitas kartu, tanpa tingkatan simbol)
+      const SUITS = [
+        { code: 'C', symbol: '♣', name: 'Keriting', color: 'black' },
+        { code: 'H', symbol: '♥', name: 'Hati',     color: 'red'   },
+        { code: 'D', symbol: '♦', name: 'Wajik',    color: 'red'   },
+        { code: 'S', symbol: '♠', name: 'Sekop',    color: 'black' }
+      ];
+
+      const COMBO_TYPES = Object.freeze({
+        SINGLE: 'SINGLE',
+        STRAIGHT_FLUSH_3: 'STRAIGHT_FLUSH_3',
+        STRAIGHT_FLUSH_5: 'STRAIGHT_FLUSH_5',
+        FULL_HOUSE: 'FULL_HOUSE',
+        BOMB: 'BOMB'
+      });
+
+      const PLAYER_STATUS = Object.freeze({
+        ACTIVE: 'ACTIVE',
+        FINISHED: 'FINISHED',
+        BOMBED_OUT: 'BOMBED_OUT'
+      });
+
+      const DIFFICULTY_LABELS = {
+        easy: 'BOT Mudah',
+        normal: 'BOT Normal',
+        hard: 'BOT Sulit'
+      };
+
+      const DEFAULT_RULE_CONFIG = Object.freeze({
+        // OQ-01: false = wajib kartu tunggal 3♣ (rekomendasi PRD); true = boleh kombinasi sah yang memuat 3♣
+        openingAllowComboWith3C: false,
+        // OQ-02: true = urutan linear 3..A-2 tanpa wrap-around (rekomendasi PRD); false = 2 tidak masuk SF
+        straightFlushAllow2: true,
+        // OQ-03: Full House seri tidak mengalahkan permainan aktif
+        fullHouseTieIsDraw: true,
+        // OQ-04: Habis kartu dengan Bom tetap mempertahankan posisi penyelesaiannya
+        bombFinishWinsOverPenalty: true,
+        // OQ-05: Pemain yang sudah punya posisi langsung keluar dari giliran
+        finishedPlayerLeavesTurn: true
+      });
+
+      /* =======================================================================
+         MODUL B: CARD & DECK SYSTEM
+         Membuat dek 52 kartu unik, pengacakan Fisher-Yates, dan pembagian 4x13.
+         ======================================================================= */
+      const DeckSystem = {
+        createDeck() {
+          const deck = [];
+          for (let r = 0; r < RANKS.length; r++) {
+            for (let s = 0; s < SUITS.length; s++) {
+              deck.push({
+                id: `${RANKS[r]}_${SUITS[s].code}`,
+                rank: r,
+                suit: s,
+                rankLabel: RANKS[r],
+                suitSymbol: SUITS[s].symbol,
+                color: SUITS[s].color
+              });
+            }
+          }
+          return deck;
+        },
+
+        _usesCustomRng(rng) {
+          return typeof rng === 'function' && rng !== Math.random;
+        },
+
+        /**
+         * Menghasilkan bilangan bulat acak seragam [0, maxExclusive) tanpa modulo bias.
+         * Menggunakan CSPRNG (crypto.getRandomValues + rejection sampling) secara default,
+         * dengan fallback aman ke Math.random() bila CSPRNG tidak tersedia.
+         */
+        randomInt(maxExclusive, rng = null) {
+          if (maxExclusive <= 1) return 0;
+          if (this._usesCustomRng(rng)) {
+            return Math.floor(rng() * maxExclusive);
+          }
+          const cryptoObj =
+            (typeof globalThis !== 'undefined' && globalThis.crypto)
+              ? globalThis.crypto
+              : (typeof window !== 'undefined' ? (window.crypto || window.msCrypto) : null);
+
+          if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
+            const range = 0x100000000; // 2^32
+            const limit = range - (range % maxExclusive);
+            const buf = new Uint32Array(1);
+            let value;
+            do {
+              cryptoObj.getRandomValues(buf);
+              value = buf[0];
+            } while (value >= limit);
+            return value % maxExclusive;
+          }
+          return Math.floor(Math.random() * maxExclusive);
+        },
+
+        /**
+         * Fisher-Yates shuffle dua putaran berbasis RNG seragam tanpa bias.
+         * Sepenuhnya independen dari tingkat kesulitan BOT maupun identitas pemain.
+         */
+        shuffle(deck, rng = null) {
+          const copy = deck.slice();
+          for (let pass = 0; pass < 2; pass++) {
+            for (let i = copy.length - 1; i > 0; i--) {
+              const j = this.randomInt(i + 1, rng);
+              const tmp = copy[i];
+              copy[i] = copy[j];
+              copy[j] = tmp;
+            }
+          }
+          return copy;
+        },
+
+        /**
+         * Membagikan 52 kartu secara merata (13 kartu/pemain) dalam pola melingkar.
+         * Mendukung rotasi kursi awal pembagian (startOffset) agar tidak berpola tetap.
+         */
+        deal(deck, startOffset = null) {
+          if (!Array.isArray(deck) || deck.length !== 52) {
+            throw new Error(`Dek harus berisi tepat 52 kartu, ditemukan ${deck ? deck.length : 0}`);
+          }
+          const offset = Number.isInteger(startOffset) && startOffset >= 0 && startOffset < 4
+            ? startOffset
+            : this.randomInt(4);
+          const hands = [[], [], [], []];
+          for (let i = 0; i < 52; i++) {
+            hands[(offset + i) % 4].push(deck[i]);
+          }
+          return hands;
+        },
+
+        /**
+         * Memverifikasi integritas hasil pembagian: tepat 4x13, 52 kartu unik, tanpa hilang/duplikat.
+         */
+        validateDeal(hands) {
+          if (!Array.isArray(hands) || hands.length !== 4) return false;
+          const validDeckIds = new Set(this.createDeck().map((c) => c.id));
+          const seenIds = new Set();
+          for (const hand of hands) {
+            if (!Array.isArray(hand) || hand.length !== 13) return false;
+            for (const card of hand) {
+              if (!card || !validDeckIds.has(card.id) || seenIds.has(card.id)) {
+                return false;
+              }
+              seenIds.add(card.id);
+            }
+          }
+          return seenIds.size === 52;
+        },
+
+        sortByRank(cards) {
+          return cards.slice().sort((a, b) => (a.rank - b.rank) || (a.suit - b.suit));
+        },
+
+        sortBySuit(cards) {
+          return cards.slice().sort((a, b) => (a.suit - b.suit) || (a.rank - b.rank));
+        },
+
+        isThreeOfClubs(card) {
+          return card.rank === RANK_3 && card.suit === 0;
+        },
+
+        formatCard(card) {
+          return `${card.rankLabel}${card.suitSymbol}`;
+        }
+      };
+
+      /* =======================================================================
+         MODUL C: RULES ENGINE (SINGLE SOURCE OF TRUTH UNTUK MANUSIA & BOT)
+         Fungsi murni untuk deteksi kombinasi, perbandingan, validasi langkah.
+         ======================================================================= */
+      const RulesEngine = {
+        /**
+         * Menganalisis kumpulan kartu dan mengembalikan objek kombinasi sah atau null.
+         */
+        evaluateCombination(cards, ruleConfig = DEFAULT_RULE_CONFIG) {
+          if (!Array.isArray(cards) || cards.length === 0) return null;
+
+          // Pastikan tidak ada kartu duplikat dalam satu pilihan
+          const seenIds = new Set();
+          for (const c of cards) {
+            if (!c || seenIds.has(c.id)) return null;
+            seenIds.add(c.id);
+          }
+
+          const sorted = DeckSystem.sortByRank(cards);
+          const len = sorted.length;
+
+          // 1. Kartu Tunggal (tepat 1 kartu)
+          if (len === 1) {
+            const c = sorted[0];
+            return {
+              type: COMBO_TYPES.SINGLE,
+              cards: sorted,
+              comparisonValue: { rank: c.rank, suit: c.suit },
+              label: `Kartu Tunggal ${DeckSystem.formatCard(c)}`
+            };
+          }
+
+          // 2. Straight Flush 3 kartu (simbol sama, rank berurutan linear)
+          if (len === 3) {
+            if (this._isStraightFlush(sorted, ruleConfig)) {
+              const high = sorted[2];
+              return {
+                type: COMBO_TYPES.STRAIGHT_FLUSH_3,
+                cards: sorted,
+                comparisonValue: { highRank: high.rank, highSuit: high.suit },
+                label: `Straight Flush (3) ${DeckSystem.formatCard(sorted[0])}–${DeckSystem.formatCard(high)}`
+              };
+            }
+            return null;
+          }
+
+          // 3. Bom (tepat 4 kartu dengan angka sama)
+          if (len === 4) {
+            const r0 = sorted[0].rank;
+            if (sorted.every(c => c.rank === r0)) {
+              return {
+                type: COMBO_TYPES.BOMB,
+                cards: sorted,
+                comparisonValue: { rank: r0 },
+                label: `BOM Empat ${RANKS[r0]}!`
+              };
+            }
+            return null;
+          }
+
+          // 4. Straight Flush 5 kartu atau Full House (tepat 5 kartu)
+          if (len === 5) {
+            if (this._isStraightFlush(sorted, ruleConfig)) {
+              const high = sorted[4];
+              return {
+                type: COMBO_TYPES.STRAIGHT_FLUSH_5,
+                cards: sorted,
+                comparisonValue: { highRank: high.rank, highSuit: high.suit },
+                label: `Straight Flush (5) ${DeckSystem.formatCard(sorted[0])}–${DeckSystem.formatCard(high)}`
+              };
+            }
+
+            // Cek Full House (3 seangka + 2 seangka)
+            const counts = new Map();
+            for (const c of sorted) {
+              counts.set(c.rank, (counts.get(c.rank) || 0) + 1);
+            }
+            if (counts.size === 2) {
+              let tripletRank = -1;
+              let pairRank = -1;
+              for (const [rank, cnt] of counts.entries()) {
+                if (cnt === 3) tripletRank = rank;
+                else if (cnt === 2) pairRank = rank;
+              }
+              if (tripletRank !== -1 && pairRank !== -1) {
+                return {
+                  type: COMBO_TYPES.FULL_HOUSE,
+                  cards: sorted,
+                  comparisonValue: { tripletRank, pairRank },
+                  label: `Full House (${RANKS[tripletRank]}x3 + ${RANKS[pairRank]}x2)`
+                };
+              }
+            }
+            return null;
+          }
+
+          // Jumlah kartu lain (2, 6, dst.) tidak sah pada Jenderal
+          return null;
+        },
+
+        _isStraightFlush(sortedCards, ruleConfig) {
+          const suit0 = sortedCards[0].suit;
+          for (let i = 0; i < sortedCards.length; i++) {
+            if (sortedCards[i].suit !== suit0) return false;
+            if (!ruleConfig.straightFlushAllow2 && sortedCards[i].rank === RANK_2) return false;
+            if (i > 0 && sortedCards[i].rank !== sortedCards[i - 1].rank + 1) return false;
+          }
+          return true;
+        },
+
+        /**
+         * Membandingkan apakah `candidateCombo` mengalahkan `activeCombo` sesuai PRD 5.4.
+         * Mengembalikan { canBeat: boolean, reason: string }
+         */
+        canBeat(candidateCombo, activeCombo) {
+          if (!candidateCombo) {
+            return { canBeat: false, reason: 'Kombinasi kartu tidak sah.' };
+          }
+
+          // Jika membuka trik baru (activeCombo === null)
+          if (!activeCombo) {
+            if (candidateCombo.type === COMBO_TYPES.BOMB) {
+              return {
+                canBeat: false,
+                reason: 'Bom hanya boleh dipakai untuk merespons kartu 2 atau Bom lain.'
+              };
+            }
+            return { canBeat: true, reason: '' };
+          }
+
+          const aType = activeCombo.type;
+          const cType = candidateCombo.type;
+
+          // Aturan khusus: Bom hanya boleh merespons kartu tunggal 2 atau Bom lain
+          if (cType === COMBO_TYPES.BOMB) {
+            if (aType === COMBO_TYPES.SINGLE && activeCombo.comparisonValue.rank === RANK_2) {
+              return { canBeat: true, reason: '' };
+            }
+            if (aType === COMBO_TYPES.BOMB) {
+              if (candidateCombo.comparisonValue.rank > activeCombo.comparisonValue.rank) {
+                return { canBeat: true, reason: '' };
+              }
+              return { canBeat: false, reason: 'Bom harus memiliki angka lebih tinggi dari Bom aktif.' };
+            }
+            return {
+              canBeat: false,
+              reason: 'Bom hanya boleh merespons kartu tunggal 2 atau Bom lain.'
+            };
+          }
+
+          // Jika permainan aktif adalah Bom, hanya Bom lebih tinggi yang bisa merespons
+          if (aType === COMBO_TYPES.BOMB) {
+            return {
+              canBeat: false,
+              reason: 'Bom hanya dapat dikalahkan oleh Bom yang lebih tinggi.'
+            };
+          }
+
+          // Aturan khusus kartu 2: kartu tunggal tertinggi mutlak, simbol sama kuat, hanya kalah oleh Bom
+          if (aType === COMBO_TYPES.SINGLE && activeCombo.comparisonValue.rank === RANK_2) {
+            if (cType !== COMBO_TYPES.SINGLE) {
+              return {
+                canBeat: false,
+                reason: 'Straight Flush dan Full House tidak dapat mengalahkan kartu 2.'
+              };
+            }
+            if (candidateCombo.comparisonValue.rank === RANK_2) {
+              return {
+                canBeat: false,
+                reason: 'Kartu 2 dengan simbol berbeda berkekuatan sama dan tidak saling mengalahkan. Hanya Bom yang mengalahkan 2.'
+              };
+            }
+            return {
+              canBeat: false,
+              reason: 'Kartu tunggal tidak dapat mengalahkan kartu 2. Hanya Bom yang dapat mengalahkan 2.'
+            };
+          }
+
+          // Jenis kombinasi biasa wajib sama (Single vs Single, SF3 vs SF3, SF5 vs SF5, FH vs FH)
+          if (cType !== aType) {
+            return {
+              canBeat: false,
+              reason: 'Harus merespons dengan jenis kombinasi dan jumlah kartu yang sama.'
+            };
+          }
+
+          if (cType === COMBO_TYPES.SINGLE) {
+            const c = candidateCombo.comparisonValue;
+            const a = activeCombo.comparisonValue;
+            // Aturan kartu tunggal JENDERAL (berlaku untuk semua kartu termasuk J, Q, K, A, dan 2):
+            // WAJIB simbol sama persis DAN angka lebih tinggi.
+            if (c.suit === a.suit && c.rank > a.rank) {
+              return { canBeat: true, reason: '' };
+            }
+            if (c.suit !== a.suit) {
+              return {
+                canBeat: false,
+                reason: `Kartu balasan harus bersimbol ${SUITS[a.suit].symbol} dengan angka lebih tinggi.`
+              };
+            }
+            return {
+              canBeat: false,
+              reason: 'Angka kartu balasan harus lebih tinggi daripada kartu acuan.'
+            };
+          }
+
+          if (cType === COMBO_TYPES.STRAIGHT_FLUSH_3 || cType === COMBO_TYPES.STRAIGHT_FLUSH_5) {
+            const c = candidateCombo.comparisonValue;
+            const a = activeCombo.comparisonValue;
+            // Bandingkan murni berdasarkan angka kartu tertinggi (tanpa tingkatan simbol)
+            if (c.highRank > a.highRank) {
+              return { canBeat: true, reason: '' };
+            }
+            return {
+              canBeat: false,
+              reason: 'Angka tertinggi Straight Flush harus lebih tinggi dari kombinasi aktif.'
+            };
+          }
+
+          if (cType === COMBO_TYPES.FULL_HOUSE) {
+            const c = candidateCombo.comparisonValue;
+            const a = activeCombo.comparisonValue;
+            // Bandingkan triplet terlebih dahulu, lalu pasangan (tanpa tingkatan simbol)
+            if (c.tripletRank > a.tripletRank) {
+              return { canBeat: true, reason: '' };
+            }
+            if (c.tripletRank === a.tripletRank && c.pairRank > a.pairRank) {
+              return { canBeat: true, reason: '' };
+            }
+            return {
+              canBeat: false,
+              reason: 'Full House harus memiliki angka triplet (atau pasangan) yang lebih tinggi.'
+            };
+          }
+
+          return {
+            canBeat: false,
+            reason: 'Kombinasi tidak dapat mengalahkan permainan aktif.'
+          };
+        },
+
+        /**
+         * Satu sumber validasi resmi (single source of truth) untuk manusia & seluruh BOT.
+         * Mendukung state penuh GameController maupun PublicGameView.
+         */
+        validateMove(state, playerId, move) {
+          if (!state || state.phase !== 'PLAYING') {
+            return { valid: false, reason: 'Permainan sedang tidak aktif.' };
+          }
+          const player = state.players && state.players[playerId];
+          if (!player || player.status !== PLAYER_STATUS.ACTIVE) {
+            return { valid: false, reason: 'Pemain sudah tidak aktif dalam giliran.' };
+          }
+          if (state.currentPlayerIndex !== playerId) {
+            return { valid: false, reason: 'Bukan giliran pemain ini.' };
+          }
+          if (!move || (move.action !== 'PLAY' && move.action !== 'PASS')) {
+            return { valid: false, reason: 'Aksi tidak dikenal.' };
+          }
+
+          const ruleConfig = state.ruleConfig || DEFAULT_RULE_CONFIG;
+          const activePlay = state.activePlay || null;
+          const hasPassed = state.passedPlayerIds instanceof Set
+            ? state.passedPlayerIds.has(playerId)
+            : Array.isArray(state.passedPlayerIds)
+              ? state.passedPlayerIds.includes(playerId)
+              : false;
+
+          // Pemain yang sudah PASS terkunci pada giliran/trik yang sama sampai giliran baru dimulai
+          if (activePlay && hasPassed) {
+            return { valid: false, reason: 'Anda sudah Pass pada giliran ini.' };
+          }
+
+          if (move.action === 'PASS') {
+            if (!activePlay) {
+              return { valid: false, reason: 'Tidak boleh Pass saat membuka giliran baru.' };
+            }
+            if (state.isFirstMoveOfMatch) {
+              return { valid: false, reason: 'Pembuka wajib memainkan 3♣.' };
+            }
+            return { valid: true, reason: '' };
+          }
+
+          // Validasi aksi PLAY
+          if (!Array.isArray(move.cards) || move.cards.length === 0) {
+            return { valid: false, reason: 'Pilih kartu terlebih dahulu.' };
+          }
+
+          const hand = Array.isArray(state.myHand) && (state.viewerId === undefined || state.viewerId === playerId)
+            ? state.myHand
+            : Array.isArray(player.hand)
+              ? player.hand
+              : null;
+          if (!hand) {
+            return { valid: false, reason: 'Kartu tangan pemain tidak ditemukan.' };
+          }
+
+          const handIds = new Set(hand.map((c) => c.id));
+          const usedIds = new Set();
+          for (const c of move.cards) {
+            if (!c || !handIds.has(c.id)) {
+              return { valid: false, reason: 'Kartu tidak ada di tangan pemain.' };
+            }
+            if (usedIds.has(c.id)) {
+              return { valid: false, reason: 'Terdapat kartu duplikat dalam pilihan.' };
+            }
+            usedIds.add(c.id);
+          }
+
+          const combo = this.evaluateCombination(move.cards, ruleConfig);
+          if (!combo) {
+            return { valid: false, reason: 'Kombinasi kartu tidak sah.' };
+          }
+
+          if (state.isFirstMoveOfMatch) {
+            const has3C = combo.cards.some((c) => DeckSystem.isThreeOfClubs(c));
+            if (!has3C) {
+              return { valid: false, reason: 'Pembukaan wajib menyertakan 3♣.' };
+            }
+            if (!ruleConfig.openingAllowComboWith3C && combo.type !== COMBO_TYPES.SINGLE) {
+              return { valid: false, reason: 'Pembukaan wajib berupa kartu tunggal 3♣.' };
+            }
+          }
+
+          const beat = this.canBeat(combo, activePlay ? activePlay.combo : null);
+          if (!beat.canBeat) {
+            return { valid: false, reason: beat.reason };
+          }
+
+          return { valid: true, reason: '', combo };
+        }
+      };
+
+      /* =======================================================================
+         MODUL D: MOVE GENERATOR
+         Menghasilkan seluruh langkah legal menggunakan RulesEngine.validateMove.
+         ======================================================================= */
+      const MoveGenerator = {
+        generateLegalMoves(stateOrView) {
+          if (!stateOrView || stateOrView.phase !== 'PLAYING') return [];
+          const pid = stateOrView.viewerId !== undefined
+            ? stateOrView.viewerId
+            : stateOrView.currentPlayerIndex;
+          const hand = Array.isArray(stateOrView.myHand)
+            ? stateOrView.myHand
+            : (stateOrView.players[pid] && Array.isArray(stateOrView.players[pid].hand)
+              ? stateOrView.players[pid].hand
+              : []);
+          const ruleConfig = stateOrView.ruleConfig || DEFAULT_RULE_CONFIG;
+          const activeType = stateOrView.activePlay ? stateOrView.activePlay.combo.type : null;
+          const activeRank = stateOrView.activePlay && stateOrView.activePlay.combo.comparisonValue
+            ? stateOrView.activePlay.combo.comparisonValue.rank
+            : -1;
+
+          const candidates = [];
+
+          // 1. Kartu tunggal
+          if (!activeType || activeType === COMBO_TYPES.SINGLE) {
+            for (const c of hand) {
+              candidates.push([c]);
+            }
+          }
+
+          // 2. Straight Flush 3 kartu
+          if (!activeType || activeType === COMBO_TYPES.STRAIGHT_FLUSH_3) {
+            candidates.push(...this._findStraightFlushes(hand, 3, ruleConfig));
+          }
+
+          // 3. Straight Flush 5 kartu
+          if (!activeType || activeType === COMBO_TYPES.STRAIGHT_FLUSH_5) {
+            candidates.push(...this._findStraightFlushes(hand, 5, ruleConfig));
+          }
+
+          // 4. Full House
+          if (!activeType || activeType === COMBO_TYPES.FULL_HOUSE) {
+            candidates.push(...this._findFullHouses(hand));
+          }
+
+          // 5. Bom (hanya relevan untuk merespons kartu tunggal 2 atau Bom lain)
+          if (
+            (activeType === COMBO_TYPES.SINGLE && activeRank === RANK_2) ||
+            activeType === COMBO_TYPES.BOMB
+          ) {
+            candidates.push(...this._findBombs(hand));
+          }
+
+          const legalMoves = [];
+          for (const cards of candidates) {
+            const check = RulesEngine.validateMove(stateOrView, pid, { action: 'PLAY', cards });
+            if (check.valid) {
+              legalMoves.push({ action: 'PLAY', cards, combo: check.combo });
+            }
+          }
+
+          if (RulesEngine.validateMove(stateOrView, pid, { action: 'PASS' }).valid) {
+            legalMoves.push({ action: 'PASS' });
+          }
+
+          return legalMoves;
+        },
+
+        _findStraightFlushes(hand, length, ruleConfig) {
+          const results = [];
+          for (let s = 0; s < 4; s++) {
+            const byRank = new Map();
+            for (const c of hand) {
+              if (c.suit !== s) continue;
+              if (!ruleConfig.straightFlushAllow2 && c.rank === RANK_2) continue;
+              if (!byRank.has(c.rank)) byRank.set(c.rank, c);
+            }
+            const sorted = Array.from(byRank.values()).sort((a, b) => a.rank - b.rank);
+            for (let i = 0; i <= sorted.length - length; i++) {
+              let consecutive = true;
+              for (let k = 1; k < length; k++) {
+                if (sorted[i + k].rank !== sorted[i].rank + k) {
+                  consecutive = false;
+                  break;
+                }
+              }
+              if (consecutive) {
+                results.push(sorted.slice(i, i + length));
+              }
+            }
+          }
+          return results;
+        },
+
+        _findFullHouses(hand) {
+          const groups = new Map();
+          for (const c of hand) {
+            if (!groups.has(c.rank)) groups.set(c.rank, []);
+            groups.get(c.rank).push(c);
+          }
+          // Prioritaskan 3♣ di depan grup rank 3 agar tetap terwakili bila OQ-01 diaktifkan
+          for (const arr of groups.values()) {
+            arr.sort((a, b) => (DeckSystem.isThreeOfClubs(a) ? -1 : DeckSystem.isThreeOfClubs(b) ? 1 : a.suit - b.suit));
+          }
+
+          const ranks = Array.from(groups.keys()).sort((a, b) => a - b);
+          const results = [];
+          for (const tRank of ranks) {
+            const tCards = groups.get(tRank);
+            if (tCards.length < 3) continue;
+            for (const pRank of ranks) {
+              if (pRank === tRank) continue;
+              const pCards = groups.get(pRank);
+              if (pCards.length < 2) continue;
+              results.push([...tCards.slice(0, 3), ...pCards.slice(0, 2)]);
+            }
+          }
+          return results;
+        },
+
+        _findBombs(hand) {
+          const groups = new Map();
+          for (const c of hand) {
+            if (!groups.has(c.rank)) groups.set(c.rank, []);
+            groups.get(c.rank).push(c);
+          }
+          const results = [];
+          for (const arr of groups.values()) {
+            if (arr.length === 4) {
+              results.push(arr.slice(0, 4));
+            }
+          }
+          return results;
+        }
+      };
+
+      /* =======================================================================
+         MODUL E: GAME CONTROLLER
+         Mengelola state pertandingan, giliran, PASS, hukuman Bom, & posisi 1–4.
+         ======================================================================= */
+      class GameController {
+        constructor(ruleConfig = DEFAULT_RULE_CONFIG) {
+          this.ruleConfig = { ...DEFAULT_RULE_CONFIG, ...ruleConfig };
+          this.state = null;
+        }
+
+        startNewMatch(difficulty = 'normal', rng = null, forcedHands = null) {
+          let hands;
+          let deck = [];
+          let dealStartSeat = 0;
+          if (Array.isArray(forcedHands) && forcedHands.length === 4) {
+            hands = forcedHands.map((h) => h.map((c) => ({ ...c })));
+          } else {
+            // Pengocokan & pembagian murni acak dan adil, sama sekali tidak memakai parameter difficulty
+            deck = DeckSystem.shuffle(DeckSystem.createDeck(), rng);
+            dealStartSeat = DeckSystem.randomInt(4, rng);
+            hands = DeckSystem.deal(deck, dealStartSeat);
+            if (!DeckSystem.validateDeal(hands)) {
+              throw new Error('Integritas pembagian kartu gagal: dek tidak lengkap atau terdapat duplikat.');
+            }
+          }
+
+          const names = ['Anda', 'BOT Barat', 'BOT Utara', 'BOT Timur'];
+          const players = hands.map((hand, idx) => ({
+            id: idx,
+            name: names[idx],
+            type: idx === 0 ? 'HUMAN' : 'BOT',
+            hand,
+            remainingCount: hand.length,
+            status: PLAYER_STATUS.ACTIVE,
+            finishPosition: null,
+            finishReason: null
+          }));
+
+          // Cari pemegang 3♣ sebagai pembuka
+          let starterIndex = 0;
+          for (let i = 0; i < 4; i++) {
+            if (players[i].hand.some((c) => DeckSystem.isThreeOfClubs(c))) {
+              starterIndex = i;
+              break;
+            }
+          }
+
+          this.state = {
+            players,
+            deck,
+            dealStartSeat,
+            currentPlayerIndex: starterIndex,
+            activePlay: null,
+            trickLeaderId: starterIndex,
+            passedPlayerIds: new Set(),
+            finishOrder: [],
+            phase: 'PLAYING',
+            history: [],
+            playedCardIds: new Set(),
+            isFirstMoveOfMatch: true,
+            turnIndex: 0,
+            difficulty,
+            ruleConfig: { ...this.ruleConfig },
+            lastEvent: {
+              type: 'START',
+              message: `${players[starterIndex].name} memegang 3♣ dan membuka permainan.`
+            }
+          };
+
+          return this.state;
+        }
+
+        /**
+         * Membangun tampilan publik aman untuk BOT/UI tanpa mengekspos kartu tangan lawan.
+         */
+        buildPublicViewFor(playerId) {
+          const s = this.state;
+          return {
+            viewerId: playerId,
+            myHand: s.players[playerId].hand.map((c) => ({ ...c })),
+            players: s.players.map((p) => ({
+              id: p.id,
+              name: p.name,
+              type: p.type,
+              remainingCount: p.remainingCount,
+              status: p.status,
+              finishPosition: p.finishPosition,
+              finishReason: p.finishReason
+            })),
+            currentPlayerIndex: s.currentPlayerIndex,
+            activePlay: s.activePlay
+              ? {
+                  playerId: s.activePlay.playerId,
+                  turnIndex: s.activePlay.turnIndex,
+                  cards: s.activePlay.cards.map((c) => ({ ...c })),
+                  combo: {
+                    ...s.activePlay.combo,
+                    cards: s.activePlay.combo.cards.map((c) => ({ ...c })),
+                    comparisonValue: { ...s.activePlay.combo.comparisonValue }
+                  }
+                }
+              : null,
+            trickLeaderId: s.trickLeaderId,
+            passedPlayerIds: new Set(s.passedPlayerIds),
+            isFirstMoveOfMatch: s.isFirstMoveOfMatch,
+            phase: s.phase,
+            turnIndex: s.turnIndex,
+            difficulty: s.difficulty,
+            ruleConfig: { ...s.ruleConfig },
+            playedCardIds: new Set(s.playedCardIds)
+          };
+        }
+
+        applyMove(playerId, move) {
+          const s = this.state;
+          const validation = RulesEngine.validateMove(s, playerId, move);
+          if (!validation.valid) {
+            return { ok: false, reason: validation.reason, event: null };
+          }
+
+          const player = s.players[playerId];
+
+          if (move.action === 'PASS') {
+            s.passedPlayerIds.add(playerId);
+            s.turnIndex += 1;
+            s.history.push({ playerId, action: 'PASS', turnIndex: s.turnIndex });
+
+            const nextResponder = this._findNextActiveResponder(playerId, s.activePlay.playerId);
+            let event;
+            if (nextResponder !== -1) {
+              s.currentPlayerIndex = nextResponder;
+              event = { type: 'PASS', message: `${player.name} memilih Pass.` };
+            } else {
+              event = this._finishTrickAndAssignLeader(s.activePlay.playerId);
+            }
+            s.lastEvent = event;
+            return { ok: true, event };
+          }
+
+          // Aksi PLAY
+          const combo = validation.combo;
+          const playedIds = new Set(combo.cards.map((c) => c.id));
+          player.hand = player.hand.filter((c) => !playedIds.has(c.id));
+          player.remainingCount = player.hand.length;
+          for (const id of playedIds) {
+            s.playedCardIds.add(id);
+          }
+
+          const prevPlay = s.activePlay;
+          s.isFirstMoveOfMatch = false;
+          s.turnIndex += 1;
+          s.activePlay = {
+            playerId,
+            cards: combo.cards.slice(),
+            combo,
+            turnIndex: s.turnIndex
+          };
+          s.trickLeaderId = playerId;
+          s.history.push({ playerId, action: 'PLAY', combo, turnIndex: s.turnIndex });
+
+          // Hukuman Bom: jika Bom aktif dikalahkan oleh Bom lebih tinggi
+          let bombedVictim = null;
+          if (combo.type === COMBO_TYPES.BOMB && prevPlay && prevPlay.combo.type === COMBO_TYPES.BOMB) {
+            const victim = s.players[prevPlay.playerId];
+            if (victim && victim.status === PLAYER_STATUS.ACTIVE) {
+              const lastPos = this._getNextAvailableLastPos();
+              this._assignPosition(victim.id, lastPos, PLAYER_STATUS.BOMBED_OUT, 'Terkena hukuman Bom');
+              bombedVictim = victim;
+            }
+          }
+
+          // Penyelesaian langsung jika seluruh kartu habis (termasuk habis kartu dengan Bom)
+          if (player.remainingCount === 0 && player.status === PLAYER_STATUS.ACTIVE) {
+            const firstPos = this._getNextAvailableFirstPos();
+            const finishReason = combo.type === COMBO_TYPES.BOMB
+              ? 'Habis kartu dengan Bom'
+              : 'Habis kartu lebih dulu';
+            this._assignPosition(player.id, firstPos, PLAYER_STATUS.FINISHED, finishReason);
+          }
+
+          // Cek apakah pertandingan sudah berakhir (4 posisi terisi)
+          const matchEnded = this._checkAndFinalizeMatch();
+          let event;
+          if (matchEnded) {
+            event = bombedVictim
+              ? {
+                  type: 'BOMB_PENALTY',
+                  message: `${player.name} menjatuhkan ${combo.label}! ${bombedVictim.name} kena hukuman (#${bombedVictim.finishPosition}).`
+                }
+              : { type: 'GAME_OVER', message: 'Pertandingan selesai!' };
+            s.lastEvent = event;
+            return { ok: true, event };
+          }
+
+          // Status PASS tidak direset di tengah giliran; reset hanya saat trik baru dimulai
+          const nextResponder = this._findNextActiveResponder(playerId, playerId);
+          if (nextResponder !== -1) {
+            s.currentPlayerIndex = nextResponder;
+            if (bombedVictim) {
+              event = {
+                type: 'BOMB_PENALTY',
+                message: `${player.name} menjatuhkan ${combo.label}! ${bombedVictim.name} terkena hukuman (Posisi #${bombedVictim.finishPosition}).`
+              };
+            } else if (combo.type === COMBO_TYPES.BOMB) {
+              event = {
+                type: 'BOMB',
+                message: `${player.name} memainkan ${combo.label}`
+              };
+            } else {
+              event = {
+                type: 'PLAY',
+                message: `${player.name} memainkan ${combo.label}.`
+              };
+            }
+          } else {
+            event = this._finishTrickAndAssignLeader(playerId);
+            if (bombedVictim) {
+              event = {
+                type: 'BOMB_PENALTY',
+                message: `${player.name} menjatuhkan ${combo.label}! ${bombedVictim.name} terkena hukuman (Posisi #${bombedVictim.finishPosition}).`
+              };
+            }
+          }
+
+          s.lastEvent = event;
+          return { ok: true, event };
+        }
+
+        getRankedPlayers() {
+          return this.state.players
+            .slice()
+            .sort((a, b) => (a.finishPosition || 99) - (b.finishPosition || 99));
+        }
+
+        _findNextActiveResponder(fromIndex, ownerId) {
+          const s = this.state;
+          for (let step = 1; step <= 4; step++) {
+            const idx = (fromIndex + step) % 4;
+            if (idx === ownerId) continue;
+            const p = s.players[idx];
+            if (p.status === PLAYER_STATUS.ACTIVE && !s.passedPlayerIds.has(idx)) {
+              return idx;
+            }
+          }
+          return -1;
+        }
+
+        _finishTrickAndAssignLeader(ownerId) {
+          const s = this.state;
+          s.activePlay = null;
+          s.passedPlayerIds.clear();
+
+          let leader = ownerId;
+          if (s.players[leader].status !== PLAYER_STATUS.ACTIVE) {
+            for (let step = 1; step <= 4; step++) {
+              const idx = (ownerId + step) % 4;
+              if (s.players[idx].status === PLAYER_STATUS.ACTIVE) {
+                leader = idx;
+                break;
+              }
+            }
+          }
+
+          s.trickLeaderId = leader;
+          s.currentPlayerIndex = leader;
+          return {
+            type: 'TRICK_WON',
+            message: `${s.players[ownerId].name} memenangkan trik! Giliran ${s.players[leader].name} membuka baru.`
+          };
+        }
+
+        _assignPosition(playerId, pos, status, reason) {
+          const p = this.state.players[playerId];
+          if (p.finishPosition !== null) return;
+          p.finishPosition = pos;
+          p.status = status;
+          p.finishReason = reason;
+          this.state.passedPlayerIds.delete(playerId);
+          this.state.finishOrder.push({ playerId, position: pos, reason });
+        }
+
+        _getNextAvailableFirstPos() {
+          const taken = new Set(this.state.players.map((p) => p.finishPosition).filter(Boolean));
+          for (let pos = 1; pos <= 4; pos++) {
+            if (!taken.has(pos)) return pos;
+          }
+          return 4;
+        }
+
+        _getNextAvailableLastPos() {
+          const taken = new Set(this.state.players.map((p) => p.finishPosition).filter(Boolean));
+          for (let pos = 4; pos >= 1; pos--) {
+            if (!taken.has(pos)) return pos;
+          }
+          return 1;
+        }
+
+        _checkAndFinalizeMatch() {
+          const activePlayers = this.state.players.filter((p) => p.status === PLAYER_STATUS.ACTIVE);
+          if (activePlayers.length === 1) {
+            const last = activePlayers[0];
+            this._assignPosition(last.id, this._getNextAvailableFirstPos(), PLAYER_STATUS.FINISHED, 'Pemain terakhir tersisa');
+          }
+          const remainingActive = this.state.players.filter((p) => p.status === PLAYER_STATUS.ACTIVE);
+          if (remainingActive.length === 0) {
+            this.state.phase = 'FINISHED';
+            return true;
+          }
+          return false;
+        }
+      }
+
+      /* =======================================================================
+         MODUL F: BOT ENGINE (LOKAL, ADIL, 3 TINGKAT KESULITAN)
+         Hanya membaca PublicGameView dan memakai RulesEngine/MoveGenerator resmi.
+         ======================================================================= */
+      const BotEngine = {
+        chooseMove(publicView, difficulty = 'normal') {
+          const legalMoves = MoveGenerator.generateLegalMoves(publicView);
+          if (legalMoves.length === 0) {
+            return { action: 'PASS' };
+          }
+          const plays = legalMoves.filter((m) => m.action === 'PLAY');
+          if (plays.length === 0) {
+            return { action: 'PASS' };
+          }
+          const canPass = legalMoves.some((m) => m.action === 'PASS');
+
+          if (difficulty === 'easy') {
+            return this._chooseEasy(publicView, plays, canPass);
+          }
+          if (difficulty === 'hard') {
+            return this._chooseHard(publicView, plays, canPass);
+          }
+          return this._chooseNormal(publicView, plays, canPass);
+        },
+
+        /**
+         * EASY: Strategi sederhana dan sesekali melakukan kesalahan wajar
+         * (kurang hemat kartu tinggi, kurang menjaga kombinasi, atau pass kurang tepat).
+         * Tetap 100% mengikuti seluruh aturan melalui MoveGenerator / RulesEngine.
+         */
+        _chooseEasy(view, plays, canPass) {
+          if (plays.length === 1 && !canPass) {
+            return { action: 'PLAY', cards: plays[0].cards };
+          }
+
+          // Hanya mengenali kemenangan instan kartu tunggal agar kadang melewatkan kombinasi penutup
+          const simpleFinish = plays.find((m) => m.cards.length === view.myHand.length && m.cards.length === 1);
+          if (simpleFinish && Math.random() < 0.8) {
+            return { action: 'PLAY', cards: simpleFinish.cards };
+          }
+
+          // Saat merespons, sesekali salah menilai peluang dan memilih PASS secara tidak perlu
+          if (canPass && view.activePlay && Math.random() < 0.24) {
+            const nonHeavy = plays.some((m) => m.combo.type !== COMBO_TYPES.BOMB && !(m.combo.type === COMBO_TYPES.SINGLE && m.combo.comparisonValue.rank === RANK_2));
+            if (nonHeavy) {
+              return { action: 'PASS' };
+            }
+          }
+
+          const sorted = plays.slice().sort((a, b) => this._moveCost(a.combo) - this._moveCost(b.combo));
+
+          // ~38% kemungkinan memilih langkah kurang optimal / terlalu cepat membuang kartu tinggi
+          if (sorted.length > 1 && Math.random() < 0.38) {
+            const nonBomb = sorted.filter((m) => m.combo.type !== COMBO_TYPES.BOMB);
+            const pool = nonBomb.length > 0 && Math.random() < 0.72 ? nonBomb : sorted;
+            const pickIdx = Math.floor(Math.random() * pool.length);
+            return { action: 'PLAY', cards: pool[pickIdx].cards };
+          }
+
+          const lowest = sorted[0];
+          // Umumnya tetap menahan Bom jika tangan masih banyak, tetapi sesekali kurang bijak memakainya
+          if (canPass && lowest.combo.type === COMBO_TYPES.BOMB && view.myHand.length > 4 && Math.random() < 0.65) {
+            return { action: 'PASS' };
+          }
+
+          // Pilih secara acak dari kandidat bawah–menengah (tidak selalu yang paling efisien)
+          const windowSize = Math.min(Math.max(2, Math.ceil(sorted.length * 0.45)), sorted.length);
+          const chosen = sorted[Math.floor(Math.random() * windowSize)];
+          return { action: 'PLAY', cards: chosen.cards };
+        },
+
+        /**
+         * NORMAL: Strategi seimbang dan kompetitif.
+         * Menjaga kombinasi kuat & kartu 2/Bom, memperhatikan jumlah kartu lawan,
+         * serta sesekali membuat keputusan yang sedikit kurang optimal agar terasa alami.
+         */
+        _chooseNormal(view, plays, canPass) {
+          const activeOpps = view.players.filter((p) => p.id !== view.viewerId && p.status === PLAYER_STATUS.ACTIVE);
+          const minOpp = activeOpps.length > 0 ? Math.min(...activeOpps.map((p) => p.remainingCount)) : 13;
+
+          // Ambil langkah penutup langsung jika seluruh kartu habis
+          const finisher = plays.find((m) => m.cards.length === view.myHand.length);
+          if (finisher) return { action: 'PLAY', cards: finisher.cards };
+
+          const protectedIds = this._buildProtectedMap(view.myHand, view.ruleConfig);
+          const unseenInfo = this._buildUnseenInfo(view);
+
+          const scored = plays.map((move) => {
+            const combo = move.combo;
+            let score = move.cards.length * 14 - this._moveCost(combo) * 1.15;
+
+            if (combo.type === COMBO_TYPES.SINGLE && protectedIds.has(combo.cards[0].id)) {
+              score -= minOpp <= 2 ? 4 : 16;
+            }
+
+            if (combo.type === COMBO_TYPES.SINGLE && combo.comparisonValue.rank === RANK_2) {
+              score -= minOpp <= 2 ? -6 : 22;
+            } else if (combo.type === COMBO_TYPES.BOMB) {
+              const risky = unseenInfo.hasHigherBombPossible(combo.comparisonValue.rank);
+              score -= minOpp <= 2 ? (risky ? 10 : -14) : (risky ? 44 : 28);
+            }
+
+            if (view.activePlay) {
+              const activeOwner = view.players[view.activePlay.playerId];
+              if (activeOwner && activeOwner.remainingCount <= 2) {
+                score += 18;
+              }
+            }
+
+            return { move, score };
+          }).sort((a, b) => b.score - a.score);
+
+          // Jika tangan masih banyak dan lawan belum mengancam, simpan 2/Bom saat tidak perlu
+          if (canPass && scored[0]) {
+            const topCombo = scored[0].move.combo;
+            if (minOpp > 3 && view.myHand.length > 4) {
+              if (topCombo.type === COMBO_TYPES.BOMB) {
+                return { action: 'PASS' };
+              }
+              if (topCombo.type === COMBO_TYPES.SINGLE && topCombo.comparisonValue.rank === RANK_2 && scored[0].score < -8) {
+                return { action: 'PASS' };
+              }
+            }
+            if (scored[0].score < -24 && minOpp > 2) {
+              return { action: 'PASS' };
+            }
+          }
+
+          // ~15% kemungkinan memilih kandidat terbaik ke-2 agar variasi permainan wajar & dapat dikalahkan
+          if (scored.length >= 2 && minOpp > 1 && Math.random() < 0.15) {
+            const second = scored[1];
+            if (second.move.combo.type !== COMBO_TYPES.BOMB && second.score >= scored[0].score - 14) {
+              return { action: 'PLAY', cards: second.move.cards };
+            }
+          }
+
+          return { action: 'PLAY', cards: scored[0].move.cards };
+        },
+
+        /**
+         * HARD: Evaluasi strategis penuh berbasis informasi publik yang sah.
+         * Memperhitungkan struktur tangan tersisa (estimasi giliran habis kartu),
+         * kartu boss yang tak terkalahkan, risiko Bom lawan, jumlah kartu tiap lawan,
+         * serta kapan waktu terbaik untuk PASS atau merebut kendali meja.
+         */
+        _chooseHard(view, plays, canPass) {
+          // 1. Jika bisa menghabiskan seluruh kartu sekarang, selalu ambil
+          const finisher = plays.find((m) => m.cards.length === view.myHand.length);
+          if (finisher) return { action: 'PLAY', cards: finisher.cards };
+
+          const unseenInfo = this._buildUnseenInfo(view);
+          const activeOpps = view.players.filter((p) => p.id !== view.viewerId && p.status === PLAYER_STATUS.ACTIVE);
+          const minOpp = activeOpps.length > 0 ? Math.min(...activeOpps.map((p) => p.remainingCount)) : 13;
+          const activeOwnerRem = view.activePlay && view.players[view.activePlay.playerId]
+            ? view.players[view.activePlay.playerId].remainingCount
+            : 99;
+          const unpassedOpps = activeOpps.filter((p) => !view.passedPlayerIds.has(p.id));
+          const beforeStats = this._estimateHandStats(view.myHand, unseenInfo, view.ruleConfig);
+          const protectedIds = this._buildProtectedMap(view.myHand, view.ruleConfig);
+
+          let bestMove = null;
+          let bestScore = -Infinity;
+
+          for (const move of plays) {
+            const combo = move.combo;
+            const playedSet = new Set(move.cards.map((c) => c.id));
+            const remainingHand = view.myHand.filter((c) => !playedSet.has(c.id));
+            const afterStats = this._estimateHandStats(remainingHand, unseenInfo, view.ruleConfig);
+            const guaranteedUnbeatable = this._isPlayGuaranteedUnbeatable(combo, unseenInfo, view);
+
+            let score = 0;
+
+            // Cek kemenangan paksa 2 langkah saat membuka trik: kartu tak terkalahkan + tepat 1 kombinasi penutup
+            if (!view.activePlay && guaranteedUnbeatable && remainingHand.length > 0) {
+              const afterCombo = RulesEngine.evaluateCombination(remainingHand, view.ruleConfig);
+              if (afterCombo && afterCombo.type !== COMBO_TYPES.BOMB) {
+                return { action: 'PLAY', cards: move.cards };
+              }
+            }
+
+            // Efisiensi pengurangan jumlah giliran & jumlah kartu
+            const turnDelta = beforeStats.estTurns - afterStats.estTurns;
+            score += turnDelta * 20;
+            score += move.cards.length * 10;
+            score += (beforeStats.weakSingles - afterStats.weakSingles) * 7;
+
+            // Hindari memecah kombinasi kuat (Bom, triplet/FH, Straight Flush) kecuali mendesak
+            const comboBrokenPenalty = Math.max(0, beforeStats.comboCount - afterStats.comboCount);
+            if (combo.type === COMBO_TYPES.SINGLE) {
+              if (protectedIds.has(combo.cards[0].id)) score -= 24;
+              if (comboBrokenPenalty > 0) score -= 22 * comboBrokenPenalty;
+            } else {
+              // Bonus memainkan kombinasi utuh secara bersih
+              score += 12;
+            }
+
+            // Penalti biaya kekuatan kartu murni berdasarkan angka
+            score -= this._moveCost(combo) * 1.15;
+
+            if (combo.type === COMBO_TYPES.SINGLE) {
+              const card = combo.cards[0];
+              if (card.rank === RANK_2) {
+                if (activeOwnerRem <= 2 || minOpp <= 2) {
+                  // Saat lawan kritis, gunakan 2 untuk merebut kendali (cek risiko Bom)
+                  score += unseenInfo.canAnyOpponentBomb ? 14 : 30;
+                } else if (!view.activePlay) {
+                  // Jangan membuang 2 saat membuka jika belum mendekati akhir
+                  score -= view.myHand.length > 3 ? 34 : 10;
+                } else {
+                  score -= unseenInfo.canAnyOpponentBomb ? 28 : 18;
+                }
+              } else if (guaranteedUnbeatable) {
+                // Kartu 3..A dengan 0 kartu lebih tinggi tersisa di simbolnya = kemenangan trik pasti
+                if (!view.activePlay) {
+                  score -= view.myHand.length > 3 ? 18 : 4;
+                } else if (activeOwnerRem <= 2 || afterStats.estTurns <= 2) {
+                  score += 24;
+                } else {
+                  score -= 8;
+                }
+              } else if (!view.activePlay) {
+                // Saat membuka trik, prioritaskan melepas kartu lemah terisolasi
+                const unseenHigher = unseenInfo.higherCountInSuit(card);
+                if (unseenHigher >= 4 && card.rank <= 6) {
+                  score += 8;
+                }
+              }
+            } else if (combo.type === COMBO_TYPES.BOMB) {
+              const higherBombThreat = unseenInfo.hasHigherBombPossible(combo.comparisonValue.rank);
+              if (activeOwnerRem <= 2) {
+                // Menghentikan lawan yang hampir menang dengan Bom (tetap waspada risiko Bom lebih tinggi)
+                score += higherBombThreat ? 10 : 42;
+              } else if (!higherBombThreat && view.myHand.length <= 6) {
+                score += 18;
+              } else {
+                // Simpan Bom dan hindari terkena hukuman Bom ke posisi #4
+                score -= higherBombThreat ? 52 : 34;
+                if (unpassedOpps.length >= 2 && higherBombThreat) {
+                  score -= 12;
+                }
+              }
+            } else {
+              // Straight Flush atau Full House: bonus tambahan bila tak terkalahkan
+              if (guaranteedUnbeatable && (activeOwnerRem <= 2 || afterStats.estTurns <= 2)) {
+                score += 20;
+              }
+            }
+
+            // Jika pemilik permainan aktif tinggal 1–2 kartu, utamakan merebut giliran
+            if (view.activePlay) {
+              if (activeOwnerRem === 1) score += 36;
+              else if (activeOwnerRem === 2) score += 20;
+              if (unpassedOpps.length === 0) score += 6;
+            }
+
+            if (score > bestScore) {
+              bestScore = score;
+              bestMove = move;
+            }
+          }
+
+          // Keputusan PASS strategis
+          if (canPass && view.activePlay) {
+            if (activeOwnerRem === 1) {
+              // Jangan menyerah membiarkan lawan 1 kartu menang kecuali satu-satunya langkah adalah Bom berisiko sangat tinggi
+              if (bestMove && bestMove.combo.type === COMBO_TYPES.BOMB && bestScore < -40) {
+                return { action: 'PASS' };
+              }
+            } else {
+              const passThreshold = minOpp <= 2 ? -24 : (view.myHand.length > 5 ? -10 : -18);
+              if (bestScore < passThreshold) {
+                return { action: 'PASS' };
+              }
+            }
+          }
+
+          return bestMove ? { action: 'PLAY', cards: bestMove.cards } : { action: 'PASS' };
+        },
+
+        /**
+         * Membangun peta kartu yang belum terlihat dari informasi publik (tangan sendiri + kartu yang sudah dimainkan).
+         * Tidak pernah membaca kartu tersembunyi lawan.
+         */
+        _buildUnseenInfo(view) {
+          const seen = new Set(view.playedCardIds || []);
+          for (const c of view.myHand) seen.add(c.id);
+
+          const unseenByRank = new Array(RANKS.length).fill(0);
+          const unseenSuitRanks = [[], [], [], []];
+          for (let r = 0; r < RANKS.length; r++) {
+            for (let s = 0; s < 4; s++) {
+              const id = `${RANKS[r]}_${SUITS[s].code}`;
+              if (!seen.has(id)) {
+                unseenByRank[r] += 1;
+                unseenSuitRanks[s].push(r);
+              }
+            }
+          }
+
+          const activeOpps = view.players.filter((p) => p.id !== view.viewerId && p.status === PLAYER_STATUS.ACTIVE);
+          const maxOppCards = activeOpps.length > 0 ? Math.max(...activeOpps.map((p) => p.remainingCount)) : 0;
+
+          const potentialBombRanks = [];
+          if (maxOppCards >= 4) {
+            for (let r = 0; r < RANKS.length; r++) {
+              if (unseenByRank[r] === 4) potentialBombRanks.push(r);
+            }
+          }
+
+          return {
+            unseenByRank,
+            unseenSuitRanks,
+            maxOppCards,
+            potentialBombRanks,
+            canAnyOpponentBomb: potentialBombRanks.length > 0,
+            hasHigherBombPossible(bombRank) {
+              return maxOppCards >= 4 && potentialBombRanks.some((r) => r > bombRank);
+            },
+            higherCountInSuit(card) {
+              let count = 0;
+              const arr = unseenSuitRanks[card.suit];
+              for (let i = 0; i < arr.length; i++) {
+                if (arr[i] > card.rank) count += 1;
+              }
+              return count;
+            },
+            hasHigherStraightFlushPossible(length, highRank, ruleConfig) {
+              if (maxOppCards < length) return false;
+              const maxAllowedRank = ruleConfig.straightFlushAllow2 ? RANK_2 : RANK_2 - 1;
+              for (let s = 0; s < 4; s++) {
+                const ranks = unseenSuitRanks[s];
+                for (let i = 0; i <= ranks.length - length; i++) {
+                  const top = ranks[i + length - 1];
+                  if (top <= highRank || top > maxAllowedRank) continue;
+                  let ok = true;
+                  for (let k = 1; k < length; k++) {
+                    if (ranks[i + k] !== ranks[i] + k) {
+                      ok = false;
+                      break;
+                    }
+                  }
+                  if (ok) return true;
+                }
+              }
+              return false;
+            },
+            hasHigherFullHousePossible(tripletRank) {
+              if (maxOppCards < 5) return false;
+              for (let t = tripletRank + 1; t < RANKS.length; t++) {
+                if (unseenByRank[t] < 3) continue;
+                for (let p = 0; p < RANKS.length; p++) {
+                  if (p !== t && unseenByRank[p] >= 2) return true;
+                }
+              }
+              return false;
+            }
+          };
+        },
+
+        _isPlayGuaranteedUnbeatable(combo, unseenInfo) {
+          if (combo.type === COMBO_TYPES.SINGLE) {
+            const card = combo.cards[0];
+            if (card.rank === RANK_2) return !unseenInfo.canAnyOpponentBomb;
+            return unseenInfo.higherCountInSuit(card) === 0;
+          }
+          if (combo.type === COMBO_TYPES.STRAIGHT_FLUSH_3) {
+            return !unseenInfo.hasHigherStraightFlushPossible(3, combo.comparisonValue.highRank, DEFAULT_RULE_CONFIG);
+          }
+          if (combo.type === COMBO_TYPES.STRAIGHT_FLUSH_5) {
+            return !unseenInfo.hasHigherStraightFlushPossible(5, combo.comparisonValue.highRank, DEFAULT_RULE_CONFIG);
+          }
+          if (combo.type === COMBO_TYPES.FULL_HOUSE) {
+            return !unseenInfo.hasHigherFullHousePossible(combo.comparisonValue.tripletRank);
+          }
+          if (combo.type === COMBO_TYPES.BOMB) {
+            return !unseenInfo.hasHigherBombPossible(combo.comparisonValue.rank);
+          }
+          return false;
+        },
+
+        _estimateHandStats(hand, unseenInfo, ruleConfig) {
+          const used = new Set();
+          let comboCount = 0;
+
+          // 1. Bom (4 kartu seangka)
+          for (const bomb of MoveGenerator._findBombs(hand)) {
+            if (bomb.every((c) => !used.has(c.id))) {
+              bomb.forEach((c) => used.add(c.id));
+              comboCount += 1;
+            }
+          }
+
+          // 2. Straight Flush 5 lalu 3
+          for (const len of [5, 3]) {
+            const avail = hand.filter((c) => !used.has(c.id));
+            for (const sf of MoveGenerator._findStraightFlushes(avail, len, ruleConfig)) {
+              if (sf.every((c) => !used.has(c.id))) {
+                sf.forEach((c) => used.add(c.id));
+                comboCount += 1;
+              }
+            }
+          }
+
+          // 3. Full House (triplet + pasangan terendah)
+          const availFh = hand.filter((c) => !used.has(c.id));
+          for (const fh of MoveGenerator._findFullHouses(availFh)) {
+            if (fh.every((c) => !used.has(c.id))) {
+              fh.forEach((c) => used.add(c.id));
+              comboCount += 1;
+            }
+          }
+
+          // 4. Sisa kartu tunggal
+          let remainingSingles = 0;
+          let weakSingles = 0;
+          for (const c of hand) {
+            if (used.has(c.id)) continue;
+            remainingSingles += 1;
+            const isBoss = c.rank === RANK_2
+              ? !unseenInfo.canAnyOpponentBomb
+              : unseenInfo.higherCountInSuit(c) === 0;
+            if (!isBoss && c.rank <= 6) {
+              weakSingles += 1;
+            }
+          }
+
+          return {
+            comboCount,
+            remainingSingles,
+            weakSingles,
+            estTurns: comboCount + remainingSingles
+          };
+        },
+
+        _buildProtectedMap(hand, ruleConfig) {
+          const protectedIds = new Set();
+          const rankCounts = new Map();
+          for (const c of hand) {
+            rankCounts.set(c.rank, (rankCounts.get(c.rank) || 0) + 1);
+          }
+          for (const c of hand) {
+            if ((rankCounts.get(c.rank) || 0) >= 3) protectedIds.add(c.id);
+          }
+          for (const sf of MoveGenerator._findStraightFlushes(hand, 3, ruleConfig)) {
+            sf.forEach((c) => protectedIds.add(c.id));
+          }
+          return protectedIds;
+        },
+
+        _moveCost(combo) {
+          if (combo.type === COMBO_TYPES.SINGLE) {
+            return combo.comparisonValue.rank === RANK_2 ? 40 : combo.comparisonValue.rank;
+          }
+          if (combo.type === COMBO_TYPES.STRAIGHT_FLUSH_3) {
+            return combo.comparisonValue.highRank + 4;
+          }
+          if (combo.type === COMBO_TYPES.STRAIGHT_FLUSH_5) {
+            return combo.comparisonValue.highRank + 6;
+          }
+          if (combo.type === COMBO_TYPES.FULL_HOUSE) {
+            return combo.comparisonValue.tripletRank + 5;
+          }
+          if (combo.type === COMBO_TYPES.BOMB) {
+            return 60 + combo.comparisonValue.rank;
+          }
+          return 100;
+        }
+      };
+
+      /* =======================================================================
+         MODUL G: LOCAL STORAGE MANAGER (PENGATURAN & STATISTIK LOKAL)
+         ======================================================================= */
+      const StorageManager = {
+        SETTINGS_KEY: 'jenderal_settings_v1',
+        STATS_KEY: 'jenderal_stats_v1',
+
+        defaultSettings() {
+          return {
+            botDifficulty: 'normal',
+            soundEnabled: true,
+            animationsEnabled: true,
+            openingAllowComboWith3C: DEFAULT_RULE_CONFIG.openingAllowComboWith3C,
+            straightFlushAllow2: DEFAULT_RULE_CONFIG.straightFlushAllow2
+          };
+        },
+
+        defaultStats() {
+          return {
+            gamesPlayed: 0,
+            pos1: 0,
+            pos2: 0,
+            pos3: 0,
+            pos4: 0,
+            bombsPlayedByHuman: 0,
+            bombedOutCount: 0,
+            currentWinStreak: 0,
+            bestWinStreak: 0
+          };
+        },
+
+        loadSettings() {
+          try {
+            const raw = localStorage.getItem(this.SETTINGS_KEY);
+            if (!raw) return this.defaultSettings();
+            return { ...this.defaultSettings(), ...JSON.parse(raw) };
+          } catch (_) {
+            return this.defaultSettings();
+          }
+        },
+
+        saveSettings(settings) {
+          try {
+            localStorage.setItem(this.SETTINGS_KEY, JSON.stringify(settings));
+          } catch (_) {
+            // Abaikan bila storage dibatasi browser
+          }
+        },
+
+        loadStats() {
+          try {
+            const raw = localStorage.getItem(this.STATS_KEY);
+            if (!raw) return this.defaultStats();
+            return { ...this.defaultStats(), ...JSON.parse(raw) };
+          } catch (_) {
+            return this.defaultStats();
+          }
+        },
+
+        saveStats(stats) {
+          try {
+            localStorage.setItem(this.STATS_KEY, JSON.stringify(stats));
+          } catch (_) {
+            // Abaikan bila storage dibatasi browser
+          }
+        },
+
+        resetStats() {
+          const fresh = this.defaultStats();
+          this.saveStats(fresh);
+          return fresh;
+        },
+
+        recordMatchResult(humanPlayer, bombsPlayed = 0) {
+          const stats = this.loadStats();
+          stats.gamesPlayed += 1;
+          stats.bombsPlayedByHuman += Math.max(0, bombsPlayed | 0);
+          const pos = humanPlayer ? humanPlayer.finishPosition : 0;
+
+          if (pos === 1) {
+            stats.pos1 += 1;
+            stats.currentWinStreak += 1;
+            if (stats.currentWinStreak > stats.bestWinStreak) {
+              stats.bestWinStreak = stats.currentWinStreak;
+            }
+          } else {
+            stats.currentWinStreak = 0;
+            if (pos === 2) stats.pos2 += 1;
+            else if (pos === 3) stats.pos3 += 1;
+            else if (pos === 4) stats.pos4 += 1;
+          }
+
+          if (humanPlayer && humanPlayer.status === PLAYER_STATUS.BOMBED_OUT) {
+            stats.bombedOutCount += 1;
+          }
+
+          this.saveStats(stats);
+          return stats;
+        }
+      };
+
+      /* =======================================================================
+         MODUL H: SOUND & ANIMATION MANAGER (100% LOKAL, TANPA DEPENDENSI EKSTERNAL)
+         ======================================================================= */
+      const SoundManager = {
+        enabled: true,
+        _ctx: null,
+
+        _getCtx() {
+          if (!this.enabled) return null;
+          try {
+            if (!this._ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return null;
+              this._ctx = new AudioCtx();
+            }
+            if (this._ctx.state === 'suspended') {
+              this._ctx.resume().catch(() => {});
+            }
+            return this._ctx;
+          } catch (_) {
+            return null;
+          }
+        },
+
+        _tone(freq, duration = 0.08, type = 'sine', volume = 0.07, delay = 0) {
+          const ctx = this._getCtx();
+          if (!ctx) return;
+          try {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+            gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + delay);
+            osc.stop(ctx.currentTime + delay + duration + 0.02);
+          } catch (_) {
+            // Abaikan error audio agar gameplay tidak terganggu
+          }
+        },
+
+        tap() {
+          this._tone(520, 0.045, 'triangle', 0.045);
+        },
+
+        dealTick() {
+          this._tone(640, 0.028, 'triangle', 0.028);
+        },
+
+        playCard() {
+          this._tone(310, 0.06, 'sine', 0.07, 0);
+          this._tone(470, 0.07, 'triangle', 0.05, 0.03);
+        },
+
+        pass() {
+          this._tone(260, 0.08, 'sine', 0.05, 0);
+          this._tone(210, 0.1, 'sine', 0.04, 0.05);
+        },
+
+        error() {
+          this._tone(180, 0.12, 'sawtooth', 0.05, 0);
+          this._tone(145, 0.14, 'sawtooth', 0.04, 0.09);
+        },
+
+        bomb() {
+          this._tone(140, 0.22, 'sawtooth', 0.09, 0);
+          this._tone(90, 0.28, 'square', 0.07, 0.05);
+        },
+
+        win() {
+          this._tone(523.25, 0.12, 'triangle', 0.07, 0);
+          this._tone(659.25, 0.12, 'triangle', 0.07, 0.1);
+          this._tone(783.99, 0.2, 'triangle', 0.08, 0.2);
+        }
+      };
+
+      const AnimationManager = {
+        enabled: true,
+
+        setEnabled(enabled) {
+          this.enabled = Boolean(enabled);
+          if (document.body) {
+            document.body.classList.toggle('no-animations', !this.enabled);
+            document.body.classList.toggle('force-animations', this.enabled);
+          }
+        },
+
+        animateTableCards(container, isBomb = false) {
+          if (!this.enabled || !container) return;
+          const cards = container.querySelectorAll('.playing-card');
+          cards.forEach((card, idx) => {
+            if (typeof card.animate !== 'function') return;
+            try {
+              const frames = isBomb
+                ? [
+                    { transform: 'scale(1.28) translateY(-10px)', opacity: 0.4 },
+                    { transform: 'scale(0.96) translateY(2px)', opacity: 1 },
+                    { transform: 'scale(1) translateY(0)', opacity: 1 }
+                  ]
+                : [
+                    { transform: 'translateY(14px) scale(0.92)', opacity: 0.35 },
+                    { transform: 'translateY(0) scale(1)', opacity: 1 }
+                  ];
+              card.animate(frames, {
+                duration: isBomb ? 280 : 190,
+                delay: idx * 25,
+                easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+                fill: 'both'
+              });
+            } catch (_) {
+              // Fallback diam bila WAAPI gagal
+            }
+          });
+        }
+      };
+
+      /* =======================================================================
+         MODUL I: QA TEST RUNNER (PENGUJIAN UNIT & INTEGRASI BAWAAN)
+         ======================================================================= */
+      const QATestRunner = {
+        runAll() {
+          const results = [];
+          const assert = (cond, msg) => {
+            if (!cond) throw new Error(msg);
+          };
+          const test = (name, fn) => {
+            try {
+              fn();
+              results.push({ name, pass: true, error: null });
+            } catch (err) {
+              results.push({ name, pass: false, error: err && err.message ? err.message : String(err) });
+            }
+          };
+          const makeCard = (rankLabel, suitCode) => {
+            const rank = RANKS.indexOf(rankLabel);
+            const suit = SUITS.findIndex((s) => s.code === suitCode);
+            if (rank === -1 || suit === -1) {
+              throw new Error(`Kartu tidak valid pada test: ${rankLabel}${suitCode}`);
+            }
+            return {
+              id: `${rankLabel}_${suitCode}`,
+              rank,
+              suit,
+              rankLabel,
+              suitSymbol: SUITS[suit].symbol,
+              color: SUITS[suit].color
+            };
+          };
+
+          // 1. Pengujian Dek 52 kartu unik, pembagian 4x13, & pembuka 3♣
+          test('Dek 52 kartu unik, pembagian 4x13, dan pemegang 3♣ menjadi pembuka', () => {
+            const deck = DeckSystem.shuffle(DeckSystem.createDeck());
+            assert(deck.length === 52, 'Jumlah kartu dek harus 52');
+            const uniqueIds = new Set(deck.map((c) => c.id));
+            assert(uniqueIds.size === 52, 'Seluruh 52 kartu harus unik tanpa duplikat');
+
+            const hands = DeckSystem.deal(deck);
+            assert(hands.length === 4 && hands.every((h) => h.length === 13), 'Setiap pemain harus menerima 13 kartu');
+
+            const ctrl = new GameController();
+            ctrl.startNewMatch('normal');
+            const starter = ctrl.state.currentPlayerIndex;
+            assert(
+              ctrl.state.players[starter].hand.some((c) => DeckSystem.isThreeOfClubs(c)),
+              'Pemain pembuka wajib memegang 3♣'
+            );
+          });
+
+          // 2. Pengujian Kartu Tunggal: simbol sama persis & angka lebih tinggi (termasuk J, Q, K, A, 2)
+          test('Kartu tunggal: wajib simbol sama & angka lebih tinggi untuk semua kartu termasuk 2, konsisten manusia & BOT', () => {
+            const c3C = RulesEngine.evaluateCombination([makeCard('3', 'C')]);
+            const c8C = RulesEngine.evaluateCombination([makeCard('8', 'C')]);
+            const c8H = RulesEngine.evaluateCombination([makeCard('8', 'H')]);
+            const c9H = RulesEngine.evaluateCombination([makeCard('9', 'H')]);
+            const c8D = RulesEngine.evaluateCombination([makeCard('8', 'D')]);
+            const c10D = RulesEngine.evaluateCombination([makeCard('10', 'D')]);
+            const c7S = RulesEngine.evaluateCombination([makeCard('7', 'S')]);
+            const c8S = RulesEngine.evaluateCombination([makeCard('8', 'S')]);
+            const cKC = RulesEngine.evaluateCombination([makeCard('K', 'C')]);
+            const cKH = RulesEngine.evaluateCombination([makeCard('K', 'H')]);
+            const cAC = RulesEngine.evaluateCombination([makeCard('A', 'C')]);
+            const cAD = RulesEngine.evaluateCombination([makeCard('A', 'D')]);
+            const cAH = RulesEngine.evaluateCombination([makeCard('A', 'H')]);
+            const cAS = RulesEngine.evaluateCombination([makeCard('A', 'S')]);
+            const c2C = RulesEngine.evaluateCombination([makeCard('2', 'C')]);
+            const c2H = RulesEngine.evaluateCombination([makeCard('2', 'H')]);
+            const c2D = RulesEngine.evaluateCombination([makeCard('2', 'D')]);
+            const c2S = RulesEngine.evaluateCombination([makeCard('2', 'S')]);
+
+            // 8 skenario wajib perbaikan validasi simbol kartu tunggal
+            assert(!RulesEngine.canBeat(c2H, c3C).canBeat, '3♣ tidak boleh dibalas 2♥');
+            assert(!RulesEngine.canBeat(cAD, c3C).canBeat, '3♣ tidak boleh dibalas A♦');
+            assert(RulesEngine.canBeat(c8C, c3C).canBeat, '3♣ harus dapat dibalas 8♣');
+            assert(RulesEngine.canBeat(cAC, cKC).canBeat, 'K♣ harus dapat dibalas A♣');
+            assert(RulesEngine.canBeat(c2C, cKC).canBeat, 'K♣ harus dapat dibalas 2♣');
+            assert(!RulesEngine.canBeat(c2H, cAC).canBeat, 'A♣ tidak boleh dibalas 2♥');
+            assert(RulesEngine.canBeat(c2C, cAC).canBeat, 'A♣ harus dapat dibalas 2♣');
+            assert(!RulesEngine.canBeat(c2H, c2C).canBeat, '2♣ tidak boleh dibalas 2♥');
+
+            // Kasus tambahan konsistensi kartu tunggal & aturan kartu 2 per simbol
+            assert(!RulesEngine.canBeat(c9H, c3C).canBeat, '3♣ tidak boleh dibalas 9♥');
+            assert(!RulesEngine.canBeat(c9H, c8C).canBeat, '8♣ tidak boleh dibalas 9♥');
+            assert(RulesEngine.canBeat(c10D, c8D).canBeat, '8♦ harus dapat dibalas 10♦');
+            assert(!RulesEngine.canBeat(c7S, c8S).canBeat, '8♠ tidak boleh dibalas 7♠');
+            assert(RulesEngine.canBeat(cAH, cKH).canBeat, 'K♥ harus dapat dibalas A♥');
+            assert(!RulesEngine.canBeat(c2C, cAS).canBeat, 'A♠ tidak boleh dibalas 2♣ (beda simbol)');
+            // Tanpa tingkatan simbol: angka sama simbol berbeda tidak saling mengalahkan
+            assert(!RulesEngine.canBeat(c8H, c8C).canBeat, '8♥ tidak boleh mengalahkan 8♣');
+            assert(!RulesEngine.canBeat(c8S, c8C).canBeat, '8♠ tidak boleh mengalahkan 8♣');
+            // Kartu 2 tidak dapat dikalahkan kartu tunggal apa pun (termasuk sesama 2 beda simbol)
+            assert(!RulesEngine.canBeat(cAS, c2C).canBeat, '2♣ tidak boleh dikalahkan A♠');
+            assert(!RulesEngine.canBeat(c2S, c2C).canBeat, '2♣ tidak boleh dikalahkan 2♠');
+            assert(!RulesEngine.canBeat(c2H, c2D).canBeat, '2♦ tidak boleh dikalahkan 2♥');
+
+            // Verifikasi konsistensi validasi antara pemain manusia (0) dan ketiga BOT (1, 2, 3)
+            const ctrlConsist = new GameController();
+            const responseHand = [makeCard('2', 'H'), makeCard('A', 'D'), makeCard('8', 'C')];
+            ctrlConsist.startNewMatch('normal', Math.random, [
+              [makeCard('3', 'C'), makeCard('4', 'S')],
+              responseHand.slice(),
+              [makeCard('5', 'S'), makeCard('6', 'S')],
+              [makeCard('7', 'S'), makeCard('9', 'S')]
+            ]);
+            ctrlConsist.applyMove(0, { action: 'PLAY', cards: [makeCard('3', 'C')] });
+            for (const pid of [0, 1, 2, 3]) {
+              const pView = ctrlConsist.buildPublicViewFor(pid);
+              pView.myHand = responseHand.slice();
+              pView.currentPlayerIndex = pid;
+              pView.activePlay = { ...pView.activePlay, playerId: (pid + 1) % 4 };
+              assert(!RulesEngine.validateMove(pView, pid, { action: 'PLAY', cards: [makeCard('2', 'H')] }).valid, `P${pid} tidak boleh membalas 3♣ dengan 2♥`);
+              assert(!RulesEngine.validateMove(pView, pid, { action: 'PLAY', cards: [makeCard('A', 'D')] }).valid, `P${pid} tidak boleh membalas 3♣ dengan A♦`);
+              assert(RulesEngine.validateMove(pView, pid, { action: 'PLAY', cards: [makeCard('8', 'C')] }).valid, `P${pid} harus boleh membalas 3♣ dengan 8♣`);
+              const legalIds = MoveGenerator.generateLegalMoves(pView)
+                .filter(m => m.action === 'PLAY')
+                .map(m => m.cards.map(c => c.id).join(','));
+              assert(
+                legalIds.length === 1 && legalIds[0] === '8_C',
+                `Validasi/MoveGenerator P${pid} hanya boleh meloloskan 8♣ melawan 3♣ (ditemukan: ${legalIds.join(' | ')})`
+              );
+            }
+          });
+
+          // 2b. Alur giliran & mekanisme PASS (terkunci dalam giliran sama, direset saat giliran baru)
+          test('Alur giliran & PASS: PASS terkunci di giliran sama, direset di giliran baru, pemenang bebas buka', () => {
+            const ctrl = new GameController();
+            const h0 = [makeCard('3', 'C'), makeCard('10', 'C'), makeCard('4', 'H'), makeCard('5', 'H'), makeCard('6', 'H')];
+            const h1 = [makeCard('9', 'C'), makeCard('K', 'S'), makeCard('Q', 'S')];
+            const h2 = [makeCard('8', 'C'), makeCard('4', 'D'), makeCard('5', 'D'), makeCard('6', 'D')];
+            const h3 = [makeCard('9', 'H'), makeCard('J', 'S')];
+            ctrl.startNewMatch('normal', Math.random, [h0, h1, h2, h3]);
+
+            assert(ctrl.applyMove(0, { action: 'PLAY', cards: [makeCard('3', 'C')] }).ok, 'A buka 3♣');
+            assert(ctrl.applyMove(1, { action: 'PASS' }).ok, 'B PASS pada giliran ini');
+            assert(ctrl.applyMove(2, { action: 'PLAY', cards: [makeCard('8', 'C')] }).ok, 'C balas 8♣');
+            assert(!ctrl.applyMove(3, { action: 'PLAY', cards: [makeCard('9', 'H')] }).ok, 'D coba 9♥ harus ditolak');
+            assert(ctrl.applyMove(3, { action: 'PASS' }).ok, 'D PASS');
+
+            // B yang sudah PASS tidak boleh ikut membalas lagi dalam giliran yang sama
+            const bRetry = RulesEngine.validateMove(
+              { ...ctrl.state, currentPlayerIndex: 1 },
+              1,
+              { action: 'PLAY', cards: [makeCard('9', 'C')] }
+            );
+            assert(!bRetry.valid, 'Pemain yang sudah PASS tidak boleh membalas lagi dalam giliran yang sama');
+
+            // A PASS -> C memenangkan giliran & status PASS direset
+            assert(ctrl.applyMove(0, { action: 'PASS' }).ok, 'A PASS');
+            assert(ctrl.state.activePlay === null, 'Meja harus kosong setelah giliran selesai');
+            assert(ctrl.state.passedPlayerIds.size === 0, 'Status PASS wajib direset saat giliran baru dimulai');
+            assert(ctrl.state.currentPlayerIndex === 2, 'C harus menjadi pemenang dan pembuka giliran baru');
+
+            // Pemenang giliran bebas membuka kombinasi sah berbeda (Straight Flush 3 kartu)
+            const sfD = [makeCard('4', 'D'), makeCard('5', 'D'), makeCard('6', 'D')];
+            assert(ctrl.applyMove(2, { action: 'PLAY', cards: sfD }).ok, 'C bebas membuka dengan Straight Flush 3');
+            assert(ctrl.applyMove(3, { action: 'PASS' }).ok, 'D PASS terhadap SF3');
+            // A mencoba SF3 dengan angka tertinggi sama (4♥-5♥-6♥) -> ditolak (tidak ada tingkatan simbol)
+            const sfH = [makeCard('4', 'H'), makeCard('5', 'H'), makeCard('6', 'H')];
+            assert(!ctrl.applyMove(0, { action: 'PLAY', cards: sfH }).ok, 'SF3 angka tertinggi sama tidak saling mengalahkan');
+            assert(ctrl.applyMove(0, { action: 'PASS' }).ok, 'A PASS');
+            // B (yang sebelumnya PASS di giliran 1) kini aktif kembali dan bisa mengambil aksi di giliran baru
+            assert(ctrl.state.currentPlayerIndex === 1, 'B yang PASS di giliran sebelumnya harus aktif lagi di giliran baru');
+          });
+
+          // 3. Pengujian Straight Flush 3 & 5 kartu (tanpa tingkatan simbol)
+          test('Straight Flush 3 & 5 kartu: panjang wajib sama, bandingkan angka tertinggi tanpa simbol', () => {
+            const sf3Low = RulesEngine.evaluateCombination([makeCard('3', 'C'), makeCard('4', 'C'), makeCard('5', 'C')]);
+            const sf3High = RulesEngine.evaluateCombination([makeCard('4', 'H'), makeCard('5', 'H'), makeCard('6', 'H')]);
+            const sf3Tie = RulesEngine.evaluateCombination([makeCard('4', 'S'), makeCard('5', 'S'), makeCard('6', 'S')]);
+            const sf5Low = RulesEngine.evaluateCombination([
+              makeCard('3', 'D'), makeCard('4', 'D'), makeCard('5', 'D'), makeCard('6', 'D'), makeCard('7', 'D')
+            ]);
+            const sf5High = RulesEngine.evaluateCombination([
+              makeCard('5', 'C'), makeCard('6', 'C'), makeCard('7', 'C'), makeCard('8', 'C'), makeCard('9', 'C')
+            ]);
+
+            assert(sf3Low && sf3Low.type === COMBO_TYPES.STRAIGHT_FLUSH_3, 'SF 3 kartu harus sah');
+            assert(sf5Low && sf5Low.type === COMBO_TYPES.STRAIGHT_FLUSH_5, 'SF 5 kartu harus sah');
+            assert(RulesEngine.evaluateCombination([makeCard('3', 'C'), makeCard('4', 'C')]) === null, '2 kartu tidak sah');
+            assert(
+              RulesEngine.evaluateCombination([makeCard('3', 'C'), makeCard('4', 'C'), makeCard('5', 'C'), makeCard('6', 'C')]) === null,
+              '4 kartu berurutan tidak sah'
+            );
+            assert(RulesEngine.canBeat(sf3High, sf3Low).canBeat, '4♥-5♥-6♥ harus mengalahkan 3♣-4♣-5♣');
+            assert(!RulesEngine.canBeat(sf3Tie, sf3High).canBeat, 'SF3 angka tertinggi sama tidak boleh dimenangkan oleh simbol');
+            assert(RulesEngine.canBeat(sf5High, sf5Low).canBeat, 'SF5 angka tertinggi lebih tinggi harus menang');
+            assert(!RulesEngine.canBeat(sf5Low, sf3Low).canBeat, 'SF5 tidak boleh melawan SF3');
+            assert(!RulesEngine.canBeat(sf3High, sf5Low).canBeat, 'SF3 tidak boleh melawan SF5');
+          });
+
+          // 4. Pengujian Full House (triplet lalu pasangan, tanpa simbol)
+          test('Full House: bandingkan triplet terlebih dahulu, lalu pasangan tanpa simbol', () => {
+            const fh7_4 = RulesEngine.evaluateCombination([
+              makeCard('7', 'C'), makeCard('7', 'H'), makeCard('7', 'D'), makeCard('4', 'C'), makeCard('4', 'S')
+            ]);
+            const fh7_5 = RulesEngine.evaluateCombination([
+              makeCard('7', 'C'), makeCard('7', 'H'), makeCard('7', 'S'), makeCard('5', 'C'), makeCard('5', 'D')
+            ]);
+            const fh9_3 = RulesEngine.evaluateCombination([
+              makeCard('9', 'C'), makeCard('9', 'H'), makeCard('9', 'D'), makeCard('3', 'C'), makeCard('3', 'S')
+            ]);
+            assert(fh7_4 && fh7_4.type === COMBO_TYPES.FULL_HOUSE, 'Full House harus sah');
+            assert(RulesEngine.canBeat(fh9_3, fh7_4).canBeat, 'Full House triplet 9 mengalahkan triplet 7');
+            assert(!RulesEngine.canBeat(fh7_4, fh9_3).canBeat, 'Full House triplet 7 tidak mengalahkan triplet 9');
+            assert(RulesEngine.canBeat(fh7_5, fh7_4).canBeat, 'Jika triplet sama, pasangan 5 mengalahkan pasangan 4');
+          });
+
+          // 5. Pengujian Bom, aturan respon Bom, dan hukuman Bom
+          test('Bom: hanya lawan 2/Bom, Bom lebih tinggi menang & menghukum pemilik Bom kalah', () => {
+            const bomb5 = RulesEngine.evaluateCombination([
+              makeCard('5', 'C'), makeCard('5', 'H'), makeCard('5', 'D'), makeCard('5', 'S')
+            ]);
+            const bomb7 = RulesEngine.evaluateCombination([
+              makeCard('7', 'C'), makeCard('7', 'H'), makeCard('7', 'D'), makeCard('7', 'S')
+            ]);
+            const single2 = RulesEngine.evaluateCombination([makeCard('2', 'D')]);
+            const singleA = RulesEngine.evaluateCombination([makeCard('A', 'S')]);
+
+            assert(bomb5 && bomb5.type === COMBO_TYPES.BOMB, 'Empat kartu seangka adalah Bom');
+            assert(RulesEngine.canBeat(bomb5, single2).canBeat, 'Bom dapat mengalahkan kartu tunggal 2');
+            assert(!RulesEngine.canBeat(bomb5, singleA).canBeat, 'Bom tidak boleh melawan kartu tunggal biasa (A♠)');
+            assert(RulesEngine.canBeat(bomb7, bomb5).canBeat, 'Bom 7 mengalahkan Bom 5');
+            assert(!RulesEngine.canBeat(bomb5, bomb7).canBeat, 'Bom 5 tidak mengalahkan Bom 7');
+
+            // Uji hukuman Bom di GameController
+            const ctrl = new GameController();
+            const h0 = [makeCard('3', 'C'), makeCard('4', 'H')];
+            const h1 = [makeCard('2', 'C'), makeCard('6', 'H')];
+            const h2 = [makeCard('5', 'C'), makeCard('5', 'H'), makeCard('5', 'D'), makeCard('5', 'S'), makeCard('8', 'H')];
+            const h3 = [makeCard('7', 'C'), makeCard('7', 'H'), makeCard('7', 'D'), makeCard('7', 'S'), makeCard('9', 'H')];
+            ctrl.startNewMatch('normal', Math.random, [h0, h1, h2, h3]);
+
+            assert(ctrl.applyMove(0, { action: 'PLAY', cards: [makeCard('3', 'C')] }).ok, 'A buka 3♣');
+            assert(ctrl.applyMove(1, { action: 'PLAY', cards: [makeCard('2', 'C')] }).ok, 'B main 2♣');
+            assert(
+              ctrl.applyMove(2, { action: 'PLAY', cards: [makeCard('5', 'C'), makeCard('5', 'H'), makeCard('5', 'D'), makeCard('5', 'S')] }).ok,
+              'C balas Bom 5'
+            );
+            assert(
+              ctrl.applyMove(3, { action: 'PLAY', cards: [makeCard('7', 'C'), makeCard('7', 'H'), makeCard('7', 'D'), makeCard('7', 'S')] }).ok,
+              'D balas Bom 7'
+            );
+            assert(ctrl.state.players[2].status === PLAYER_STATUS.BOMBED_OUT, 'C harus terkena hukuman Bom');
+            assert(ctrl.state.players[2].finishPosition === 4, 'C harus mendapat posisi terakhir yang tersedia (#4)');
+          });
+
+          // 6. Habis kartu menggunakan Bom tetap mempertahankan posisi penyelesaian
+          test('Habis kartu dengan Bom tetap memperoleh posisi penyelesaian', () => {
+            const ctrl = new GameController();
+            const h0 = [makeCard('3', 'C'), makeCard('4', 'H')];
+            const h1 = [makeCard('2', 'C'), makeCard('6', 'H')];
+            const h2 = [makeCard('5', 'C'), makeCard('5', 'H'), makeCard('5', 'D'), makeCard('5', 'S')];
+            const h3 = [makeCard('7', 'C'), makeCard('7', 'H'), makeCard('7', 'D'), makeCard('7', 'S'), makeCard('9', 'H')];
+            ctrl.startNewMatch('normal', Math.random, [h0, h1, h2, h3]);
+
+            ctrl.applyMove(0, { action: 'PLAY', cards: [makeCard('3', 'C')] });
+            ctrl.applyMove(1, { action: 'PLAY', cards: [makeCard('2', 'C')] });
+            ctrl.applyMove(2, { action: 'PLAY', cards: [makeCard('5', 'C'), makeCard('5', 'H'), makeCard('5', 'D'), makeCard('5', 'S')] });
+            assert(ctrl.state.players[2].finishPosition === 1, 'C habis kartu dengan Bom harus langsung Posisi #1');
+            ctrl.applyMove(3, { action: 'PLAY', cards: [makeCard('7', 'C'), makeCard('7', 'H'), makeCard('7', 'D'), makeCard('7', 'S')] });
+            assert(ctrl.state.players[2].finishPosition === 1, 'Posisi #1 milik C tetap berlaku meski Bom dibalas');
+          });
+
+          // 7. Isolasi informasi BOT (anti-curang) & konsistensi validasi
+          test('BOT hanya melihat PublicGameView (anti-curang) & memakai RulesEngine yang sama', () => {
+            const ctrl = new GameController();
+            ctrl.startNewMatch('hard');
+            const view = ctrl.buildPublicViewFor(1);
+            assert(Array.isArray(view.myHand) && view.myHand.length === 13, 'BOT hanya menerima tangannya sendiri');
+            assert(view.players.every(p => p.hand === undefined), 'PublicGameView tidak boleh memuat array kartu lawan');
+            const starterId = ctrl.state.currentPlayerIndex;
+            const starterView = ctrl.buildPublicViewFor(starterId);
+            const move = BotEngine.chooseMove(starterView, 'hard');
+            assert(RulesEngine.validateMove(starterView, starterId, move).valid, 'Langkah BOT wajib lolos RulesEngine');
+          });
+
+          // 8. Simulasi Integrasi 120 Pertandingan Penuh BOT vs BOT (Mudah, Normal, Sulit)
+          test('Simulasi 120 pertandingan penuh BOT vs BOT (40 Mudah, 40 Normal, 40 Sulit)', () => {
+            const levels = ['easy', 'normal', 'hard'];
+            let totalTurns = 0;
+            for (const diff of levels) {
+              for (let g = 0; g < 40; g++) {
+                const ctrl = new GameController();
+                ctrl.startNewMatch(diff);
+                let safety = 0;
+                while (ctrl.state.phase === 'PLAYING' && safety < 400) {
+                  const pid = ctrl.state.currentPlayerIndex;
+                  const view = ctrl.buildPublicViewFor(pid);
+                  const move = BotEngine.chooseMove(view, diff);
+                  const res = ctrl.applyMove(pid, move);
+                  assert(res.ok, `Langkah ilegal BOT (${diff}) pada laga ${g + 1}: ${res.reason}`);
+                  safety += 1;
+                  totalTurns += 1;
+                }
+                assert(ctrl.state.phase === 'FINISHED', `Deadlock terdeteksi pada ${diff} laga ${g + 1}`);
+                const positions = ctrl.state.players.map(p => p.finishPosition).sort((a, b) => a - b);
+                assert(
+                  positions.join(',') === '1,2,3,4',
+                  `Posisi akhir tidak valid (${positions.join(',')}) pada ${diff} laga ${g + 1}`
+                );
+              }
+            }
+            assert(totalTurns > 120, 'Simulasi harus mengeksekusi giliran nyata');
+          });
+
+          // 9. Verifikasi Ilustrasi Kartu J, Q, K, A & Preservasi Kartu 2–10
+          test('Ilustrasi SVG lokal kartu J, Q, K, A tersedia & kartu 2–10 tidak berubah', () => {
+            for (let s = 0; s < 4; s++) {
+              const svgJ = CardArtwork.getSvg('J', s);
+              const svgQ = CardArtwork.getSvg('Q', s);
+              const svgK = CardArtwork.getSvg('K', s);
+              const svgA = CardArtwork.getSvg('A', s);
+              assert(svgJ && svgJ.includes('<svg'), `Kartu J${SUITS[s].symbol} harus memiliki SVG`);
+              assert(svgQ && svgQ.includes('<svg'), `Kartu Q${SUITS[s].symbol} harus memiliki SVG`);
+              assert(svgK && svgK.includes('<svg'), `Kartu K${SUITS[s].symbol} harus memiliki SVG`);
+              assert(svgA && svgA.includes('<svg'), `Kartu A${SUITS[s].symbol} harus memiliki SVG`);
+              assert(svgJ !== svgQ && svgQ !== svgK && svgK !== svgA, 'Desain J, Q, K, A harus berbeda');
+              assert(CardArtwork.getSvg('2', s) === null, 'Kartu 2 tidak boleh memakai ilustrasi wajah');
+              assert(CardArtwork.getSvg('7', s) === null, 'Kartu 7 tidak boleh memakai ilustrasi wajah');
+              assert(CardArtwork.getSvg('10', s) === null, 'Kartu 10 tidak boleh memakai ilustrasi wajah');
+            }
+          });
+
+          // 10. Keadilan pengocokan & pembagian kartu lintas Easy / Normal / Hard + strategi BOT Hard
+          test('Keadilan pengocokan 300 laga (lintas Easy/Normal/Hard) & validasi strategi BOT Hard', () => {
+            const levels = ['easy', 'normal', 'hard'];
+            let previousSig = '';
+            for (const diff of levels) {
+              let humanRankSum = 0;
+              let botRankSum = 0;
+              const deals = 100;
+              for (let i = 0; i < deals; i++) {
+                const ctrl = new GameController();
+                ctrl.startNewMatch(diff);
+                const hands = ctrl.state.players.map((p) => p.hand);
+                assert(DeckSystem.validateDeal(hands), `Pembagian tidak valid pada ${diff} #${i + 1}`);
+                const sig = hands[0].map((c) => c.id).sort().join(',');
+                assert(sig !== previousSig, 'Susunan pembagian tidak boleh berpola sama berturut-turut');
+                previousSig = sig;
+                humanRankSum += hands[0].reduce((acc, c) => acc + c.rank, 0);
+                for (let b = 1; b < 4; b++) {
+                  botRankSum += hands[b].reduce((acc, c) => acc + c.rank, 0) / 3;
+                }
+              }
+              const humanAvg = humanRankSum / deals;
+              const botAvg = botRankSum / deals;
+              // Rata-rata teoretis 13 kartu dari dek 0..12 = 13 * 6 = 78.0
+              assert(humanAvg > 68 && humanAvg < 88, `Rata-rata rank pemain tidak wajar (${humanAvg.toFixed(1)}) pada ${diff}`);
+              assert(botAvg > 68 && botAvg < 88, `Rata-rata rank BOT tidak wajar (${botAvg.toFixed(1)}) pada ${diff}`);
+              assert(Math.abs(humanAvg - botAvg) < 7.5, `Indikasi ketimpangan distribusi (${humanAvg.toFixed(1)} vs ${botAvg.toFixed(1)}) pada ${diff}`);
+            }
+
+            // Uji taktik BOT Hard: saat membuka dengan A♣ (boss simbol) + pasangan/SF3 penutup -> harus keluarkan A♣ dulu
+            const ctrlBoss = new GameController();
+            const h0 = [makeCard('A', 'C'), makeCard('4', 'H'), makeCard('5', 'H'), makeCard('6', 'H')];
+            const h1 = [makeCard('3', 'C'), makeCard('7', 'S'), makeCard('9', 'S'), makeCard('J', 'S')];
+            const h2 = [makeCard('2', 'C'), makeCard('8', 'D'), makeCard('10', 'D'), makeCard('Q', 'D')];
+            const h3 = [makeCard('K', 'C'), makeCard('7', 'D'), makeCard('9', 'D'), makeCard('J', 'D')];
+            ctrlBoss.startNewMatch('hard', null, [h0, h1, h2, h3]);
+            // Simulasikan 2♣ sudah keluar sehingga A♣ milik pemain 0 adalah suit-boss mutlak
+            ctrlBoss.state.playedCardIds.add('2_C');
+            ctrlBoss.state.isFirstMoveOfMatch = false;
+            ctrlBoss.state.currentPlayerIndex = 0;
+            const bossView = ctrlBoss.buildPublicViewFor(0);
+            const hardMove = BotEngine.chooseMove(bossView, 'hard');
+            assert(
+              hardMove.action === 'PLAY' && hardMove.cards.length === 1 && hardMove.cards[0].id === 'A_C',
+              'BOT Hard harus mendahulukan suit-boss A♣ sebelum kombinasi penutup'
+            );
+          });
+
+          const passed = results.filter(r => r.pass).length;
+          return { results, passed, total: results.length };
+        }
+      };
+
+      /* =======================================================================
+         MODUL J: CARD ARTWORK (ILUSTRASI SVG LOKAL & TER-CACHE UNTUK J, Q, K, A)
+         100% offline, ringan (tanpa filter berat), di-cache per kartu agar cepat.
+         ======================================================================= */
+      const CardArtwork = {
+        _cache: new Map(),
+
+        _suitPath(suitIndex, cx, cy, scale = 1, fill = 'currentColor') {
+          const t = `translate(${cx} ${cy}) scale(${scale})`;
+          if (suitIndex === 0) {
+            // Keriting (Clubs)
+            return `<g transform="${t}" fill="${fill}">
+              <circle cx="0" cy="-4.6" r="3.4"/>
+              <circle cx="-3.8" cy="0.6" r="3.3"/>
+              <circle cx="3.8" cy="0.6" r="3.3"/>
+              <path d="M-1.5 1.8 L1.5 1.8 L2.9 7.6 L-2.9 7.6 Z"/>
+            </g>`;
+          }
+          if (suitIndex === 1) {
+            // Hati (Hearts)
+            return `<g transform="${t}" fill="${fill}">
+              <path d="M0 7.4 C-5.8 3.2 -8.4 -0.4 -8.4 -3.2 C-8.4 -5.9 -6.2 -7.8 -3.7 -7.8 C-1.9 -7.8 -0.6 -6.7 0 -5.4 C0.6 -6.7 1.9 -7.8 3.7 -7.8 C6.2 -7.8 8.4 -5.9 8.4 -3.2 C8.4 -0.4 5.8 3.2 0 7.4 Z"/>
+            </g>`;
+          }
+          if (suitIndex === 2) {
+            // Wajik (Diamonds)
+            return `<g transform="${t}" fill="${fill}">
+              <path d="M0 -8.2 L6.4 0 L0 8.2 L-6.4 0 Z"/>
+            </g>`;
+          }
+          // Sekop (Spades)
+          return `<g transform="${t}" fill="${fill}">
+            <path d="M0 -8.2 C3.8 -3.8 7.8 -0.6 7.8 2.4 C7.8 4.9 5.9 6.5 3.6 6.5 C2.1 6.5 1 5.7 0.4 4.7 L2.7 8.4 L-2.7 8.4 L-0.4 4.7 C-1 5.7 -2.1 6.5 -3.6 6.5 C-5.9 6.5 -7.8 4.9 -7.8 2.4 C-7.8 -0.6 -3.8 -3.8 0 -8.2 Z"/>
+          </g>`;
+        },
+
+        _courtFrame(primary, accent) {
+          // Bingkai klasik bertakik (menjaga sudut angka & simbol tetap bersih terbaca)
+          return `
+            <path d="M18 4 H53 A3 3 0 0 1 56 7 V62 H42 V84 H7 A3 3 0 0 1 4 81 V26 H18 Z"
+                  fill="#faf6ee" stroke="${accent}" stroke-width="1.2"/>
+            <path d="M20 6 H52 A2 2 0 0 1 54 8 V60 H40 V82 H8 A2 2 0 0 1 6 80 V28 H20 Z"
+                  fill="none" stroke="${primary}" stroke-opacity="0.22" stroke-width="0.8"/>
+          `;
+        },
+
+        getSvg(rankLabel, suitIndex) {
+          if (rankLabel !== 'J' && rankLabel !== 'Q' && rankLabel !== 'K' && rankLabel !== 'A') {
+            return null;
+          }
+
+          const key = `${rankLabel}_${suitIndex}`;
+          if (this._cache.has(key)) return this._cache.get(key);
+
+          const isRed = suitIndex === 1 || suitIndex === 2;
+          const primary = isRed ? '#c81e2b' : '#1b2738';
+          const secondary = isRed ? '#8f1422' : '#2f4562';
+          const robeAccent = isRed ? '#203a63' : '#b8252f';
+          const gold = '#dfa026';
+          const goldDark = '#a66e10';
+          const skin = '#f6d7b8';
+          const skinShade = '#dfb38c';
+
+          let inner = '';
+
+          if (rankLabel === 'J') {
+            // JACK — Kavalier klasik bertopi beret berbulu, kerah lipit, selempang & tombak halberd
+            inner = `
+              ${this._courtFrame(primary, gold)}
+              <!-- Tombak Halberd di kanan -->
+              <line x1="48" y1="16" x2="48" y2="74" stroke="${goldDark}" stroke-width="2" stroke-linecap="round"/>
+              <path d="M48 13 L52 19 L48 25 L44 19 Z" fill="#8f9eb0" stroke="${primary}" stroke-width="0.8"/>
+              <path d="M48 21 C53 20 55 24 53 28 L48 26 Z" fill="#b4c0ce" stroke="${primary}" stroke-width="0.7"/>
+              <circle cx="48" cy="27" r="1.5" fill="${gold}"/>
+              <!-- Jubah Kavalier -->
+              <path d="M13 80 C13 60 19 52 30 52 C41 52 46 60 46 80 Z" fill="${primary}"/>
+              <path d="M21 53 L39 80 L31 80 L16 58 Z" fill="${gold}"/>
+              <path d="M16 74 H44" stroke="${robeAccent}" stroke-width="4.5"/>
+              <path d="M16 74 H44" stroke="${gold}" stroke-width="1"/>
+              <!-- Kerah Lipit Tudor -->
+              <path d="M21 50 Q25 56 30 54 Q35 56 39 50 Q35 47 30 48 Q25 47 21 50 Z" fill="#ffffff" stroke="${goldDark}" stroke-width="0.8"/>
+              <!-- Rambut & Wajah -->
+              <path d="M20 33 C19 42 21 48 24 49 L36 49 C39 48 41 42 40 33 Z" fill="#6b3e22"/>
+              <ellipse cx="30" cy="39" rx="7.6" ry="8.8" fill="${skin}" stroke="${skinShade}" stroke-width="0.7"/>
+              <circle cx="27.3" cy="38.2" r="1.05" fill="#1b2738"/>
+              <circle cx="32.7" cy="38.2" r="1.05" fill="#1b2738"/>
+              <path d="M29.8 39.2 L29.2 42 L30.8 42" fill="none" stroke="#b9865c" stroke-width="0.8" stroke-linecap="round"/>
+              <path d="M27.6 44.1 Q30 45.4 32.4 44.1" fill="none" stroke="#8f4a36" stroke-width="0.95" stroke-linecap="round"/>
+              <!-- Topi Beret Kavalier & Bulu -->
+              <path d="M19 31 C20 22 39 21 42 30 C35 33 24 33 19 31 Z" fill="${robeAccent}" stroke="${gold}" stroke-width="1"/>
+              <path d="M21 31 H40" stroke="${gold}" stroke-width="1.6"/>
+              <path d="M35 23 C40 15 47 14 49 18 C46 19 42 21 38 25 Z" fill="${gold}" stroke="${goldDark}" stroke-width="0.6"/>
+              <!-- Emblem Suit -->
+              ${this._suitPath(suitIndex, 30, 64, 0.72, '#ffffff')}
+              ${this._suitPath(suitIndex, 13, 35, 0.45, primary)}
+            `;
+          } else if (rankLabel === 'Q') {
+            // QUEEN — Ratu elegan bermahkota tiara, kerudung, kalung mutiara & mawar Tudor
+            inner = `
+              ${this._courtFrame(primary, gold)}
+              <!-- Kerudung Belakang -->
+              <path d="M17 34 C14 48 14 62 17 78 L43 78 C46 62 46 48 43 34 Z" fill="${secondary}" opacity="0.22"/>
+              <!-- Gaun Kerajaan -->
+              <path d="M12 80 C13 60 19 52 30 52 C41 52 47 60 48 80 Z" fill="${primary}"/>
+              <path d="M24 53 L30 79 L36 53 Z" fill="${gold}" opacity="0.92"/>
+              <path d="M25.5 54 L30 75 L34.5 54 Z" fill="${robeAccent}"/>
+              <!-- Kerah & Kalung Mutiara -->
+              <path d="M22 52 Q30 58 38 52" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="1.8 1.6" stroke-linecap="round"/>
+              <!-- Rambut Anggun -->
+              <path d="M20 33 C18 42 19 50 23 52 L37 52 C41 50 42 42 40 33 Z" fill="#8b5523"/>
+              <!-- Wajah Ratu -->
+              <ellipse cx="30" cy="39" rx="7.3" ry="8.6" fill="${skin}" stroke="${skinShade}" stroke-width="0.7"/>
+              <path d="M25.8 36.8 Q27.4 35.8 28.8 36.8" fill="none" stroke="#5c361a" stroke-width="0.7"/>
+              <path d="M31.2 36.8 Q32.6 35.8 34.2 36.8" fill="none" stroke="#5c361a" stroke-width="0.7"/>
+              <circle cx="27.3" cy="38.5" r="1.05" fill="#1b2738"/>
+              <circle cx="32.7" cy="38.5" r="1.05" fill="#1b2738"/>
+              <path d="M28 43.8 Q30 45.3 32 43.8" fill="none" stroke="#b9323e" stroke-width="1.1" stroke-linecap="round"/>
+              <!-- Tiara Mahkota Ratu -->
+              <path d="M21 31 L22.5 22 L26.5 27 L30 19 L33.5 27 L37.5 22 L39 31 Z" fill="${gold}" stroke="${goldDark}" stroke-width="0.8"/>
+              <circle cx="30" cy="18.5" r="1.4" fill="${primary}"/>
+              <circle cx="22.5" cy="21.5" r="1.1" fill="#ffffff"/>
+              <circle cx="37.5" cy="21.5" r="1.1" fill="#ffffff"/>
+              <rect x="21" y="29.5" width="18" height="2.4" rx="1" fill="${goldDark}"/>
+              <!-- Mawar Tudor di Kanan -->
+              <line x1="46" y1="54" x2="42" y2="70" stroke="#2c7a4b" stroke-width="1.6" stroke-linecap="round"/>
+              <circle cx="46.5" cy="51.5" r="4.1" fill="#d62828" stroke="${gold}" stroke-width="0.8"/>
+              <circle cx="46.5" cy="51.5" r="1.6" fill="${gold}"/>
+              <!-- Emblem Suit -->
+              ${this._suitPath(suitIndex, 30, 65, 0.7, '#ffffff')}
+              ${this._suitPath(suitIndex, 13, 35, 0.45, primary)}
+            `;
+          } else if (rankLabel === 'K') {
+            // KING — Raja berwibawa bermahkota imperial, janggut, kerah ermine & pedang
+            inner = `
+              ${this._courtFrame(primary, gold)}
+              <!-- Pedang Kerajaan di Kanan -->
+              <path d="M47 15 L49.5 19 L49 52 L45 52 L44.5 19 Z" fill="#c7d1dc" stroke="${primary}" stroke-width="0.75"/>
+              <line x1="47" y1="18" x2="47" y2="50" stroke="#ffffff" stroke-width="0.7"/>
+              <rect x="42" y="51" width="10" height="2.6" rx="1" fill="${gold}" stroke="${goldDark}" stroke-width="0.6"/>
+              <rect x="45.6" y="53.6" width="2.8" height="7" fill="${robeAccent}"/>
+              <circle cx="47" cy="61.5" r="1.8" fill="${gold}"/>
+              <!-- Jubah Imperial & Kerah Ermine -->
+              <path d="M11 80 C12 58 18 51 30 51 C42 51 48 58 49 80 Z" fill="${primary}"/>
+              <path d="M15 54 Q30 62 45 54 L43 60 Q30 67 17 60 Z" fill="#ffffff" stroke="${gold}" stroke-width="0.9"/>
+              <circle cx="22" cy="59" r="0.9" fill="#1b2738"/>
+              <circle cx="30" cy="61" r="0.9" fill="#1b2738"/>
+              <circle cx="38" cy="59" r="0.9" fill="#1b2738"/>
+              <!-- Rantai Kebesaran Emas -->
+              <path d="M21 62 Q30 71 39 62" fill="none" stroke="${gold}" stroke-width="1.8" stroke-dasharray="2.4 1.4"/>
+              <!-- Rambut & Wajah Raja -->
+              <path d="M19 32 C18 40 20 47 23 49 L37 49 C40 47 42 40 41 32 Z" fill="#4f3422"/>
+              <ellipse cx="30" cy="38.5" rx="7.8" ry="8.6" fill="${skin}" stroke="${skinShade}" stroke-width="0.7"/>
+              <circle cx="27.2" cy="37.4" r="1.05" fill="#1b2738"/>
+              <circle cx="32.8" cy="37.4" r="1.05" fill="#1b2738"/>
+              <!-- Kumis & Janggut Raja -->
+              <path d="M22.5 41.5 C23 48 26.5 51 30 51.5 C33.5 51 37 48 37.5 41.5 C35 43.2 32.5 43.4 30 42.6 C27.5 43.4 25 43.2 22.5 41.5 Z" fill="#593a24"/>
+              <path d="M26 42.5 Q30 41.2 34 42.5" fill="none" stroke="#3a2415" stroke-width="1.1" stroke-linecap="round"/>
+              <!-- Mahkota Imperial Berkubah + Salib -->
+              <path d="M20 30 C20 22 24 19 30 19 C36 19 40 22 40 30 Z" fill="${robeAccent}"/>
+              <path d="M20 31 L21 23 L25.5 26.5 L30 20 L34.5 26.5 L39 23 L40 31 Z" fill="${gold}" stroke="${goldDark}" stroke-width="0.8"/>
+              <rect x="20" y="29" width="20" height="2.8" rx="1" fill="${goldDark}"/>
+              <path d="M30 13 V19 M27.8 15.6 H32.2" stroke="${gold}" stroke-width="1.7" stroke-linecap="round"/>
+              <!-- Emblem Suit -->
+              ${this._suitPath(suitIndex, 30, 72, 0.68, gold)}
+              ${this._suitPath(suitIndex, 13, 35, 0.45, primary)}
+            `;
+          } else {
+            // ACE — Desain Ace istimewa berbingkai medali filigree emas & suit utama menonjol
+            const ringAccent = suitIndex === 3
+              ? `<circle cx="30" cy="44" r="20.5" fill="none" stroke="${gold}" stroke-width="1.2" stroke-dasharray="3 2"/>`
+              : `<circle cx="30" cy="44" r="19.5" fill="none" stroke="${gold}" stroke-width="1"/>`;
+            inner = `
+              ${this._courtFrame(primary, gold)}
+              <!-- Medali Filigree Emas -->
+              <circle cx="30" cy="44" r="22.5" fill="#fffdf8" stroke="${gold}" stroke-width="1.5"/>
+              ${ringAccent}
+              <circle cx="30" cy="44" r="16.5" fill="${primary}" fill-opacity="0.06" stroke="${primary}" stroke-opacity="0.22" stroke-width="0.9"/>
+              <!-- Aksen 4 Titik Kompas Emas -->
+              <path d="M30 18 L32 21.5 L30 23.5 L28 21.5 Z" fill="${gold}"/>
+              <path d="M30 70 L32 66.5 L30 64.5 L28 66.5 Z" fill="${gold}"/>
+              <path d="M5 44 L8.5 42 L10.5 44 L8.5 46 Z" fill="${gold}"/>
+              <path d="M55 44 L51.5 42 L49.5 44 L51.5 46 Z" fill="${gold}"/>
+              <!-- Simbol Utama Ace yang Menonjol -->
+              ${this._suitPath(suitIndex, 30, 44, 1.72, primary)}
+              ${this._suitPath(suitIndex, 30, 44, 0.56, gold)}
+            `;
+          }
+
+          const svg = `<svg viewBox="0 0 60 88" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+          this._cache.set(key, svg);
+          return svg;
+        }
+      };
+
+      /* =======================================================================
+         MODUL K: UI CONTROLLER (APP LAYER)
+         Menghubungkan seluruh layar, input sentuh/mouse, giliran BOT, & modal.
+         ======================================================================= */
+      const App = {
+        controller: null,
+        settings: null,
+        stats: null,
+        currentScreen: 'home',
+        previousScreen: 'home',
+        selectedCardIds: new Set(),
+        sortMode: 'rank', // 'rank' | 'suit'
+        botTimerId: null,
+        toastTimerId: null,
+        matchToken: 0,
+        humansBombsCount: 0,
+        lastActiveTurnRendered: -1,
+        modalConfirmCallback: null,
+        isDealing: false,
+        dealTimers: [],
+        dealLayerEl: null,
+
+        init() {
+          this.settings = StorageManager.loadSettings();
+          this.stats = StorageManager.loadStats();
+
+          SoundManager.enabled = this.settings.soundEnabled;
+          AnimationManager.setEnabled(this.settings.animationsEnabled);
+
+          this._cacheDom();
+          this._bindEvents();
+          this._syncSettingsUI();
+          this._updateNetworkStatus();
+          this._renderStats();
+          this._showScreen('home');
+        },
+
+        _cacheDom() {
+          this.el = {
+            appFrame: document.querySelector('.app-frame'),
+            gameTable: document.querySelector('.game-table'),
+            toast: document.getElementById('toast'),
+            netDot: document.getElementById('net-dot'),
+            netLabel: document.getElementById('net-label'),
+            homeDiffPicker: document.getElementById('home-difficulty-picker'),
+            btnStartMatch: document.getElementById('btn-start-match'),
+            btnTableMenu: document.getElementById('btn-table-menu'),
+            btnTableGuide: document.getElementById('btn-table-guide'),
+            btnTableSound: document.getElementById('btn-table-sound'),
+            iconSoundSvg: document.getElementById('icon-sound-svg'),
+            btnTableSettings: document.getElementById('btn-table-settings'),
+            tableDiffBadge: document.getElementById('table-diff-badge'),
+            tableComboLabel: document.getElementById('table-combo-label'),
+            activeCardsArea: document.getElementById('active-cards-area'),
+            tableOwnerNote: document.getElementById('table-owner-note'),
+            selectionPreview: document.getElementById('selection-preview'),
+            humanHand: document.getElementById('human-hand'),
+            handScroll: document.getElementById('hand-scroll'),
+            btnSort: document.getElementById('btn-sort'),
+            btnClearSel: document.getElementById('btn-clear-sel'),
+            btnPass: document.getElementById('btn-pass'),
+            btnPlay: document.getElementById('btn-play'),
+            resultSubtitle: document.getElementById('result-subtitle'),
+            resultRankList: document.getElementById('result-rank-list'),
+            btnPlayAgain: document.getElementById('btn-play-again'),
+            btnResultHome: document.getElementById('btn-result-home'),
+            setDifficulty: document.getElementById('set-difficulty'),
+            setSound: document.getElementById('set-sound'),
+            setAnimations: document.getElementById('set-animations'),
+            setOq01: document.getElementById('set-oq01'),
+            setOq02: document.getElementById('set-oq02'),
+            btnRunQa: document.getElementById('btn-run-qa'),
+            qaLog: document.getElementById('qa-log'),
+            statsGrid: document.getElementById('stats-grid'),
+            btnResetStats: document.getElementById('btn-reset-stats'),
+            modal: document.getElementById('custom-modal'),
+            modalTitle: document.getElementById('modal-title'),
+            modalBody: document.getElementById('modal-body'),
+            modalCancel: document.getElementById('modal-cancel'),
+            modalConfirm: document.getElementById('modal-confirm')
+          };
+        },
+
+        _bindEvents() {
+          window.addEventListener('online', () => this._updateNetworkStatus());
+          window.addEventListener('offline', () => this._updateNetworkStatus());
+
+          // Pemilih kesulitan di Beranda
+          this.el.homeDiffPicker.addEventListener('click', (e) => {
+            const chip = e.target.closest('.diff-chip');
+            if (!chip) return;
+            SoundManager.tap();
+            this.settings.botDifficulty = chip.dataset.diff;
+            StorageManager.saveSettings(this.settings);
+            this._syncSettingsUI();
+          });
+
+          // Mulai Pertandingan
+          this.el.btnStartMatch.addEventListener('click', () => {
+            SoundManager.tap();
+            this.startMatch();
+          });
+
+          // Navigasi tombol sekunder Beranda
+          document.querySelectorAll('[data-nav]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              SoundManager.tap();
+              this._showScreen(btn.dataset.nav);
+            });
+          });
+
+          // Tombol Kembali pada layar sekunder
+          document.querySelectorAll('[data-back]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              SoundManager.tap();
+              const target =
+                this.previousScreen === 'table' && this.controller && this.controller.state.phase === 'PLAYING'
+                  ? 'table'
+                  : 'home';
+              this._showScreen(target);
+            });
+          });
+
+          // Topbar Meja Permainan
+          this.el.btnTableMenu.addEventListener('click', () => {
+            SoundManager.tap();
+            if (this.controller && this.controller.state && this.controller.state.phase === 'PLAYING') {
+              this._openModal(
+                'Kembali ke Beranda?',
+                'Pertandingan yang sedang berlangsung akan dihentikan. Yakin ingin keluar ke Beranda?',
+                () => {
+                  this._cancelDealing();
+                  this._cancelBotTurn();
+                  this._showScreen('home');
+                }
+              );
+            } else {
+              this._cancelDealing();
+              this._showScreen('home');
+            }
+          });
+
+          this.el.btnTableGuide.addEventListener('click', () => {
+            SoundManager.tap();
+            this._showScreen('guide');
+          });
+
+          this.el.btnTableSound.addEventListener('click', () => {
+            this.settings.soundEnabled = !this.settings.soundEnabled;
+            SoundManager.enabled = this.settings.soundEnabled;
+            StorageManager.saveSettings(this.settings);
+            this._syncSettingsUI();
+            if (this.settings.soundEnabled) SoundManager.tap();
+            this._showToast(this.settings.soundEnabled ? 'Suara diaktifkan.' : 'Suara dimatikan.');
+          });
+
+          this.el.btnTableSettings.addEventListener('click', () => {
+            SoundManager.tap();
+            this._showScreen('settings');
+          });
+
+          // Kontrol Aksi Pemain
+          this.el.btnSort.addEventListener('click', () => {
+            if (this.isDealing) return;
+            SoundManager.tap();
+            this.sortMode = this.sortMode === 'rank' ? 'suit' : 'rank';
+            this._renderHumanHand();
+            this._showToast(this.sortMode === 'rank' ? 'Kartu diurutkan berdasarkan Angka.' : 'Kartu diurutkan berdasarkan Simbol.');
+          });
+
+          this.el.btnClearSel.addEventListener('click', () => {
+            if (this.selectedCardIds.size === 0) return;
+            SoundManager.tap();
+            this.selectedCardIds.clear();
+            this.el.humanHand.querySelectorAll('.playing-card.selected').forEach((el) => el.classList.remove('selected'));
+            this._updateSelectionUI();
+          });
+
+          this.el.btnPass.addEventListener('click', () => this._handleHumanPass());
+          this.el.btnPlay.addEventListener('click', () => this._handleHumanPlay());
+
+          // Hasil Akhir
+          this.el.btnPlayAgain.addEventListener('click', () => {
+            SoundManager.tap();
+            this.startMatch();
+          });
+          this.el.btnResultHome.addEventListener('click', () => {
+            SoundManager.tap();
+            this._showScreen('home');
+          });
+
+          // Pengaturan
+          this.el.setDifficulty.addEventListener('change', (e) => {
+            this.settings.botDifficulty = e.target.value;
+            StorageManager.saveSettings(this.settings);
+            this._syncSettingsUI();
+          });
+          this.el.setSound.addEventListener('change', (e) => {
+            this.settings.soundEnabled = e.target.checked;
+            SoundManager.enabled = e.target.checked;
+            StorageManager.saveSettings(this.settings);
+            this._syncSettingsUI();
+            if (e.target.checked) SoundManager.tap();
+          });
+          this.el.setAnimations.addEventListener('change', (e) => {
+            this.settings.animationsEnabled = e.target.checked;
+            AnimationManager.setEnabled(e.target.checked);
+            StorageManager.saveSettings(this.settings);
+          });
+          this.el.setOq01.addEventListener('change', (e) => {
+            this.settings.openingAllowComboWith3C = e.target.checked;
+            StorageManager.saveSettings(this.settings);
+            this._showToast('Pengaturan OQ-01 disimpan (berlaku pada pertandingan baru).');
+          });
+          this.el.setOq02.addEventListener('change', (e) => {
+            this.settings.straightFlushAllow2 = e.target.checked;
+            StorageManager.saveSettings(this.settings);
+            this._showToast('Pengaturan OQ-02 disimpan (berlaku pada pertandingan baru).');
+          });
+
+          // QA Runner
+          this.el.btnRunQa.addEventListener('click', () => this._runQASuite());
+
+          // Reset Statistik
+          this.el.btnResetStats.addEventListener('click', () => {
+            SoundManager.tap();
+            this._openModal(
+              'Reset Statistik?',
+              'Seluruh catatan pertandingan dan kemenangan lokal akan dihapus permanen.',
+              () => {
+                this.stats = StorageManager.resetStats();
+                this._renderStats();
+                this._showToast('Statistik lokal telah direset.', 'success');
+              }
+            );
+          });
+
+          // Modal kustom
+          this.el.modalCancel.addEventListener('click', () => this._closeModal());
+          this.el.modalConfirm.addEventListener('click', () => {
+            const cb = this.modalConfirmCallback;
+            this._closeModal();
+            if (typeof cb === 'function') cb();
+          });
+          this.el.modal.addEventListener('click', (e) => {
+            if (e.target === this.el.modal) this._closeModal();
+          });
+        },
+
+        _showScreen(name) {
+          if (this.currentScreen === 'table' && name !== 'table' && this.isDealing) {
+            this._cancelDealing();
+            if (this.controller && this.controller.state) {
+              this._renderTable();
+            }
+          }
+          if (this.currentScreen !== name) {
+            this.previousScreen = this.currentScreen;
+            this.currentScreen = name;
+          }
+          document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+          const target = document.getElementById(`screen-${name}`);
+          if (target) target.classList.add('active');
+          if (name === 'stats') this._renderStats();
+        },
+
+        _syncSettingsUI() {
+          this.el.homeDiffPicker.querySelectorAll('.diff-chip').forEach((chip) => {
+            chip.classList.toggle('selected', chip.dataset.diff === this.settings.botDifficulty);
+          });
+          this.el.setDifficulty.value = this.settings.botDifficulty;
+          this.el.setSound.checked = this.settings.soundEnabled;
+          this.el.setAnimations.checked = this.settings.animationsEnabled;
+          this.el.setOq01.checked = this.settings.openingAllowComboWith3C;
+          this.el.setOq02.checked = this.settings.straightFlushAllow2;
+
+          // Update ikon suara di meja
+          this.el.iconSoundSvg.innerHTML = this.settings.soundEnabled
+            ? '<path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/>'
+            : '<path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/>';
+        },
+
+        _updateNetworkStatus() {
+          const online = navigator.onLine !== false;
+          this.el.netDot.classList.toggle('offline', !online);
+          this.el.netLabel.textContent = online
+            ? 'Siap Dimainkan Offline (Lokal)'
+            : 'Mode Offline Aktif — 100% Lokal';
+        },
+
+        _openModal(title, body, onConfirm) {
+          this.el.modalTitle.textContent = title;
+          this.el.modalBody.textContent = body;
+          this.modalConfirmCallback = onConfirm;
+          this.el.modal.classList.add('open');
+        },
+
+        _closeModal() {
+          this.el.modal.classList.remove('open');
+          this.modalConfirmCallback = null;
+        },
+
+        _showToast(message, type = 'info', duration = 2200) {
+          if (!message) return;
+          clearTimeout(this.toastTimerId);
+          this.el.toast.textContent = message;
+          this.el.toast.className = 'toast-banner show';
+          if (type === 'error') this.el.toast.classList.add('type-error');
+          else if (type === 'bomb') this.el.toast.classList.add('type-bomb');
+          else if (type === 'success') this.el.toast.classList.add('type-success');
+
+          this.toastTimerId = setTimeout(() => {
+            this.el.toast.classList.remove('show');
+          }, duration);
+        },
+
+        /* =====================================================================
+           SIKLUS PERTANDINGAN & GILIRAN
+           ===================================================================== */
+        startMatch() {
+          this._cancelDealing();
+          this._cancelBotTurn();
+          this.matchToken += 1;
+          this.selectedCardIds.clear();
+          this.humansBombsCount = 0;
+          this.lastActiveTurnRendered = -1;
+
+          const ruleConfig = {
+            ...DEFAULT_RULE_CONFIG,
+            openingAllowComboWith3C: this.settings.openingAllowComboWith3C,
+            straightFlushAllow2: this.settings.straightFlushAllow2
+          };
+
+          this.controller = new GameController(ruleConfig);
+          this.controller.startNewMatch(this.settings.botDifficulty);
+
+          this.el.tableDiffBadge.textContent = DIFFICULTY_LABELS[this.settings.botDifficulty] || 'BOT Normal';
+          this._showScreen('table');
+          this._playDealingAnimation(() => {
+            this._renderTable();
+            this._showToast(this.controller.state.lastEvent.message, 'info', 2500);
+            this._scheduleNextTurnIfBot();
+          });
+        },
+
+        _cancelDealing() {
+          if (this.dealTimers.length > 0) {
+            this.dealTimers.forEach((id) => clearTimeout(id));
+            this.dealTimers = [];
+          }
+          if (this.dealLayerEl && this.dealLayerEl.parentNode) {
+            this.dealLayerEl.parentNode.removeChild(this.dealLayerEl);
+          }
+          this.dealLayerEl = null;
+          this.isDealing = false;
+          if (this.el && this.el.humanHand) {
+            this.el.humanHand.querySelectorAll('.playing-card.deal-hidden').forEach((el) => {
+              el.classList.remove('deal-hidden');
+            });
+          }
+        },
+
+        _playDealingAnimation(onComplete) {
+          const prefersReduced =
+            window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+            !document.body.classList.contains('force-animations');
+
+          if (!AnimationManager.enabled || prefersReduced) {
+            onComplete();
+            return;
+          }
+
+          const s = this.controller && this.controller.state;
+          const frame = this.el.appFrame;
+          const table = this.el.gameTable;
+          if (!s || !frame || !table) {
+            onComplete();
+            return;
+          }
+
+          const token = this.matchToken;
+          this.isDealing = true;
+
+          // Kosongkan tampilan sementara agar kartu tampak dibagikan satu per satu dari tengah meja
+          this.el.tableComboLabel.className = 'combo-label-pill';
+          this.el.tableComboLabel.textContent = 'Membagikan Kartu...';
+          this.el.activeCardsArea.innerHTML = '';
+          this.el.tableOwnerNote.textContent = '52 kartu dibagi acak & adil';
+
+          for (let i = 0; i < 4; i++) {
+            document.getElementById(`count-${i}`).textContent = '0';
+            document.getElementById(`pill-${i}`).classList.remove('is-turn', 'is-finished', 'is-bombed');
+            if (i > 0) {
+              document.getElementById(`bot-stack-${i}`).innerHTML = '';
+              const statusEl = document.getElementById(`status-${i}`);
+              statusEl.textContent = '';
+              statusEl.className = 'bot-status-tag hidden';
+            }
+          }
+
+          // Siapkan elemen kartu tangan manusia dalam keadaan tersembunyi untuk menghindari lonjakan layout
+          const human = s.players[0];
+          const sortedHand =
+            this.sortMode === 'suit'
+              ? DeckSystem.sortBySuit(human.hand)
+              : DeckSystem.sortByRank(human.hand);
+          const frag = document.createDocumentFragment();
+          const humanCardEls = [];
+          sortedHand.forEach((card) => {
+            const cardEl = this._createCardElement(card, false);
+            cardEl.classList.add('deal-hidden');
+            humanCardEls.push(cardEl);
+            frag.appendChild(cardEl);
+          });
+          this.el.humanHand.innerHTML = '';
+          this.el.humanHand.appendChild(frag);
+          this._updateSelectionUI();
+
+          const finishDeal = () => {
+            if (token !== this.matchToken || !this.isDealing) return;
+            this._cancelDealing();
+            onComplete();
+          };
+
+          requestAnimationFrame(() => {
+            if (token !== this.matchToken || !this.isDealing) return;
+
+            const frameRect = frame.getBoundingClientRect();
+            const tableRect = table.getBoundingClientRect();
+            if (frameRect.width === 0 || tableRect.width === 0) {
+              finishDeal();
+              return;
+            }
+
+            const originX = (tableRect.left - frameRect.left) + tableRect.width / 2;
+            const originY = (tableRect.top - frameRect.top) + tableRect.height / 2;
+
+            const layer = document.createElement('div');
+            layer.className = 'deal-layer';
+            const deckEl = document.createElement('div');
+            deckEl.className = 'deal-deck-center';
+            deckEl.style.left = `${originX}px`;
+            deckEl.style.top = `${originY}px`;
+            layer.appendChild(deckEl);
+            frame.appendChild(layer);
+            this.dealLayerEl = layer;
+
+            const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+            const getSeatTarget = (seat, round) => {
+              if (seat === 0 && humanCardEls[round]) {
+                const r = humanCardEls[round].getBoundingClientRect();
+                if (r.width > 0) {
+                  return {
+                    x: clamp((r.left - frameRect.left) + r.width / 2, 24, frameRect.width - 24),
+                    y: clamp((r.top - frameRect.top) + r.height / 2, 24, frameRect.height - 24)
+                  };
+                }
+              }
+              const targetEl = seat === 0 ? this.el.handScroll : document.getElementById(`pill-${seat}`);
+              const r = targetEl.getBoundingClientRect();
+              return {
+                x: clamp((r.left - frameRect.left) + r.width / 2, 24, frameRect.width - 24),
+                y: clamp((r.top - frameRect.top) + r.height / 2, 24, frameRect.height - 24)
+              };
+            };
+
+            const startSeat = Number.isInteger(s.dealStartSeat) ? s.dealStartSeat : 0;
+            const intervalMs = 28;
+            const flightMs = 220;
+            const dealtCounts = [0, 0, 0, 0];
+
+            for (let step = 0; step < 52; step++) {
+              const seat = (startSeat + step) % 4;
+              const round = Math.floor(step / 4);
+              const timerId = setTimeout(() => {
+                if (token !== this.matchToken || !this.isDealing || !this.dealLayerEl) return;
+
+                if (step % 2 === 0) SoundManager.dealTick();
+
+                const target = getSeatTarget(seat, round);
+                const dx = target.x - originX;
+                const dy = target.y - originY;
+                const rot = seat === 1 ? -14 : seat === 3 ? 14 : seat === 0 ? (round - 6) * 1.3 : 0;
+
+                const fly = document.createElement('div');
+                fly.className = 'flying-deal-card';
+                fly.style.left = `${originX}px`;
+                fly.style.top = `${originY}px`;
+                this.dealLayerEl.appendChild(fly);
+
+                if (typeof fly.animate === 'function') {
+                  try {
+                    fly.animate(
+                      [
+                        { transform: 'translate(-50%, -50%) scale(1.05) rotate(0deg)', opacity: 0.96 },
+                        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.9) rotate(${rot}deg)`, opacity: 0.85 }
+                      ],
+                      { duration: flightMs, easing: 'cubic-bezier(0.22, 0.85, 0.3, 1)', fill: 'forwards' }
+                    );
+                  } catch (_) {
+                    // Abaikan bila WAAPI dibatasi
+                  }
+                }
+
+                const landId = setTimeout(() => {
+                  if (fly.parentNode) fly.parentNode.removeChild(fly);
+                  if (token !== this.matchToken || !this.isDealing) return;
+
+                  dealtCounts[seat] += 1;
+                  document.getElementById(`count-${seat}`).textContent = String(dealtCounts[seat]);
+
+                  if (seat > 0) {
+                    const stackEl = document.getElementById(`bot-stack-${seat}`);
+                    if (stackEl && stackEl.childElementCount < 6) {
+                      const back = document.createElement('div');
+                      back.className = 'mini-card-back';
+                      stackEl.appendChild(back);
+                    }
+                  } else {
+                    const revealEl = humanCardEls[dealtCounts[0] - 1];
+                    if (revealEl) {
+                      revealEl.classList.remove('deal-hidden');
+                      if (typeof revealEl.animate === 'function') {
+                        try {
+                          revealEl.animate(
+                            [
+                              { opacity: 0.25, transform: 'translateY(-14px) scale(0.88)' },
+                              { opacity: 1, transform: 'translateY(0) scale(1)' }
+                            ],
+                            { duration: 150, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+                          );
+                        } catch (_) {
+                          // Fallback diam
+                        }
+                      }
+                    }
+                  }
+                }, flightMs);
+                this.dealTimers.push(landId);
+              }, step * intervalMs);
+              this.dealTimers.push(timerId);
+            }
+
+            const endId = setTimeout(finishDeal, 51 * intervalMs + flightMs + 60);
+            this.dealTimers.push(endId);
+          });
+        },
+
+        _cancelBotTurn() {
+          if (this.botTimerId !== null) {
+            clearTimeout(this.botTimerId);
+            this.botTimerId = null;
+          }
+        },
+
+        _scheduleNextTurnIfBot() {
+          this._cancelBotTurn();
+          if (!this.controller || !this.controller.state) return;
+          const s = this.controller.state;
+
+          if (s.phase === 'FINISHED') {
+            this._onMatchFinished();
+            return;
+          }
+
+          const currentPlayer = s.players[s.currentPlayerIndex];
+          if (!currentPlayer || currentPlayer.type !== 'BOT') return;
+
+          const token = this.matchToken;
+          // Jika pemain manusia sudah selesai, percepat sedikit giliran sisa BOT
+          const humanDone = s.players[0].status !== PLAYER_STATUS.ACTIVE;
+          const delay = humanDone ? 380 : 650;
+
+          this.botTimerId = setTimeout(() => {
+            if (token !== this.matchToken) return;
+            this._executeBotTurn(currentPlayer.id);
+          }, delay);
+        },
+
+        _executeBotTurn(botId) {
+          const s = this.controller.state;
+          if (!s || s.phase !== 'PLAYING' || s.currentPlayerIndex !== botId) return;
+
+          const view = this.controller.buildPublicViewFor(botId);
+          const move = BotEngine.chooseMove(view, s.difficulty);
+          const result = this.controller.applyMove(botId, move);
+
+          if (!result.ok) {
+            // Pengaman ekstra jika suatu saat terjadi fallback
+            const legal = MoveGenerator.generateLegalMoves(view);
+            if (legal.length > 0) {
+              this.controller.applyMove(botId, legal[0]);
+            }
+          }
+
+          this._handlePostMoveFeedback(result.event);
+          this._renderTable();
+          this._scheduleNextTurnIfBot();
+        },
+
+        _handleHumanPlay() {
+          if (this.isDealing) return;
+          const s = this.controller && this.controller.state;
+          if (!s || s.phase !== 'PLAYING' || s.currentPlayerIndex !== 0) return;
+
+          const human = s.players[0];
+          const chosenCards = human.hand.filter((c) => this.selectedCardIds.has(c.id));
+          if (chosenCards.length === 0) {
+            SoundManager.error();
+            this._showToast('Pilih kartu terlebih dahulu.', 'error');
+            return;
+          }
+
+          const res = this.controller.applyMove(0, { action: 'PLAY', cards: chosenCards });
+          if (!res.ok) {
+            SoundManager.error();
+            this._showToast(res.reason, 'error', 2600);
+            return;
+          }
+
+          if (res.event && (res.event.type === 'BOMB' || res.event.type === 'BOMB_PENALTY')) {
+            this.humansBombsCount += 1;
+          }
+
+          this.selectedCardIds.clear();
+          this._handlePostMoveFeedback(res.event);
+          this._renderTable();
+          this._scheduleNextTurnIfBot();
+        },
+
+        _handleHumanPass() {
+          if (this.isDealing) return;
+          const s = this.controller && this.controller.state;
+          if (!s || s.phase !== 'PLAYING' || s.currentPlayerIndex !== 0) return;
+
+          const res = this.controller.applyMove(0, { action: 'PASS' });
+          if (!res.ok) {
+            SoundManager.error();
+            this._showToast(res.reason, 'error');
+            return;
+          }
+
+          this.selectedCardIds.clear();
+          this._handlePostMoveFeedback(res.event);
+          this._renderTable();
+          this._scheduleNextTurnIfBot();
+        },
+
+        _handlePostMoveFeedback(event) {
+          if (!event) return;
+          if (event.type === 'BOMB_PENALTY') {
+            SoundManager.bomb();
+            this._showToast(event.message, 'bomb', 3200);
+          } else if (event.type === 'BOMB') {
+            SoundManager.bomb();
+            this._showToast(event.message, 'bomb', 2500);
+          } else if (event.type === 'PASS') {
+            SoundManager.pass();
+          } else if (event.type === 'TRICK_WON') {
+            SoundManager.playCard();
+            this._showToast(event.message, 'info', 2000);
+          } else if (event.type === 'PLAY' || event.type === 'GAME_OVER') {
+            SoundManager.playCard();
+          }
+        },
+
+        _onMatchFinished() {
+          this._cancelBotTurn();
+          const ranked = this.controller.getRankedPlayers();
+          const human = this.controller.state.players[0];
+
+          this.stats = StorageManager.recordMatchResult(human, this.humansBombsCount);
+
+          if (human.finishPosition === 1) {
+            SoundManager.win();
+            this.el.resultSubtitle.textContent = 'Selamat! Anda menjadi Juara 1 (Jenderal)!';
+          } else if (human.status === PLAYER_STATUS.BOMBED_OUT) {
+            SoundManager.bomb();
+            this.el.resultSubtitle.textContent = `Anda terkena hukuman Bom dan menempati Posisi #${human.finishPosition}.`;
+          } else {
+            SoundManager.playCard();
+            this.el.resultSubtitle.textContent = `Anda menyelesaikan pertandingan di Posisi #${human.finishPosition}.`;
+          }
+
+          this.el.resultRankList.innerHTML = '';
+          ranked.forEach((p) => {
+            const item = document.createElement('div');
+            item.className = `rank-item${p.finishPosition === 1 ? ' rank-1' : ''}${p.id === 0 ? ' is-human' : ''}`;
+            item.innerHTML = `
+              <div class="rank-left">
+                <div class="rank-badge">#${p.finishPosition}</div>
+                <div>
+                  <div style="font-weight:800; font-size:0.95rem;">${p.name}</div>
+                  <div class="rank-note">${p.finishReason || 'Selesai'}</div>
+                </div>
+              </div>
+              <div style="font-size:0.8rem; font-weight:700; color:#ffe3b0;">
+                ${p.remainingCount === 0 ? 'Habis' : `${p.remainingCount} kartu`}
+              </div>
+            `;
+            this.el.resultRankList.appendChild(item);
+          });
+
+          setTimeout(() => {
+            if (this.controller && this.controller.state.phase === 'FINISHED') {
+              this._showScreen('result');
+            }
+          }, 550);
+        },
+
+        /* =====================================================================
+           RENDERING MEJA, KARTU, & STATUS PEMAIN
+           ===================================================================== */
+        _renderTable() {
+          const s = this.controller.state;
+
+          // 1. Update label, jumlah kartu, status, & tumpukan kartu tertutup (BOT)
+          for (let i = 0; i < 4; i++) {
+            const p = s.players[i];
+            const pill = document.getElementById(`pill-${i}`);
+            const countEl = document.getElementById(`count-${i}`);
+
+            countEl.textContent = p.remainingCount;
+            pill.classList.toggle('is-turn', s.phase === 'PLAYING' && s.currentPlayerIndex === i);
+            pill.classList.toggle('is-finished', p.status === PLAYER_STATUS.FINISHED);
+            pill.classList.toggle('is-bombed', p.status === PLAYER_STATUS.BOMBED_OUT);
+
+            if (i > 0) {
+              // Tumpukan kartu tertutup BOT (maks 6 lembar visual)
+              const stackEl = document.getElementById(`bot-stack-${i}`);
+              const visibleBacks = Math.min(p.remainingCount, 6);
+              if (stackEl.childElementCount !== visibleBacks) {
+                stackEl.innerHTML = '';
+                for (let b = 0; b < visibleBacks; b++) {
+                  const back = document.createElement('div');
+                  back.className = 'mini-card-back';
+                  stackEl.appendChild(back);
+                }
+              }
+
+              // Tag status BOT
+              const statusEl = document.getElementById(`status-${i}`);
+              statusEl.className = 'bot-status-tag';
+              if (p.status === PLAYER_STATUS.BOMBED_OUT) {
+                statusEl.textContent = `Kena Bom • #${p.finishPosition}`;
+                statusEl.classList.add('tag-bomb');
+              } else if (p.status === PLAYER_STATUS.FINISHED) {
+                statusEl.textContent = `Selesai • #${p.finishPosition}`;
+                statusEl.classList.add('tag-rank');
+              } else if (s.passedPlayerIds.has(i)) {
+                statusEl.textContent = 'Pass';
+                statusEl.classList.add('tag-pass');
+              } else if (s.phase === 'PLAYING' && s.currentPlayerIndex === i) {
+                statusEl.textContent = 'Berpikir...';
+              } else {
+                statusEl.textContent = '';
+                statusEl.classList.add('hidden');
+              }
+            }
+          }
+
+          // 2. Update area tengah meja (activePlay)
+          const area = this.el.activeCardsArea;
+          if (!s.activePlay) {
+            this.el.tableComboLabel.className = 'combo-label-pill';
+            this.el.tableComboLabel.textContent = s.isFirstMoveOfMatch
+              ? 'Pembukaan Wajib 3♣'
+              : 'Giliran Baru — Meja Kosong';
+            area.innerHTML = '<div class="empty-table-hint">Buka dengan kombinasi sah</div>';
+            const leader = s.players[s.currentPlayerIndex];
+            this.el.tableOwnerNote.textContent = leader ? `Giliran buka: ${leader.name}` : '';
+            this.lastActiveTurnRendered = -1;
+          } else {
+            const { playerId, combo, turnIndex } = s.activePlay;
+            const owner = s.players[playerId];
+            const isBomb = combo.type === COMBO_TYPES.BOMB;
+
+            this.el.tableComboLabel.className = `combo-label-pill${isBomb ? ' is-bomb' : ''}`;
+            this.el.tableComboLabel.textContent = combo.label;
+            this.el.tableOwnerNote.textContent = `Dimainkan oleh ${owner.name}`;
+
+            // Render ulang kartu meja hanya jika turnIndex berubah (mencegah animasi/repaint ganda)
+            if (this.lastActiveTurnRendered !== turnIndex) {
+              area.innerHTML = '';
+              combo.cards.forEach((card) => {
+                area.appendChild(this._createCardElement(card, true));
+              });
+              AnimationManager.animateTableCards(area, isBomb);
+              this.lastActiveTurnRendered = turnIndex;
+            }
+          }
+
+          // 3. Render tangan pemain manusia & status tombol
+          this._renderHumanHand();
+        },
+
+        _renderHumanHand() {
+          const s = this.controller && this.controller.state;
+          if (!s) return;
+
+          const human = s.players[0];
+          const sortedHand =
+            this.sortMode === 'suit'
+              ? DeckSystem.sortBySuit(human.hand)
+              : DeckSystem.sortByRank(human.hand);
+
+          // Bersihkan seleksi kartu yang sudah tidak ada di tangan
+          const validIds = new Set(human.hand.map((c) => c.id));
+          for (const id of Array.from(this.selectedCardIds)) {
+            if (!validIds.has(id)) this.selectedCardIds.delete(id);
+          }
+
+          // Identifikasi kartu yang berpartisipasi dalam minimal 1 langkah sah (untuk peredupan halus)
+          const isHumanTurn = s.phase === 'PLAYING' && s.currentPlayerIndex === 0;
+          let playableCardIds = null;
+          if (isHumanTurn) {
+            const view = this.controller.buildPublicViewFor(0);
+            const legalMoves = MoveGenerator.generateLegalMoves(view);
+            playableCardIds = new Set();
+            legalMoves.forEach((m) => {
+              if (m.action === 'PLAY') {
+                m.cards.forEach((c) => playableCardIds.add(c.id));
+              }
+            });
+          }
+
+          const frag = document.createDocumentFragment();
+          sortedHand.forEach((card) => {
+            const cardEl = this._createCardElement(card, false);
+            if (this.selectedCardIds.has(card.id)) {
+              cardEl.classList.add('selected');
+            }
+            if (isHumanTurn && playableCardIds && !playableCardIds.has(card.id)) {
+              cardEl.classList.add('dimmed');
+            }
+            if (s.isFirstMoveOfMatch && isHumanTurn && DeckSystem.isThreeOfClubs(card)) {
+              cardEl.classList.add('must-include-3c');
+            }
+
+            cardEl.addEventListener('click', () => {
+              if (this.isDealing || !this.controller || this.controller.state.phase !== 'PLAYING') return;
+              SoundManager.tap();
+              if (this.selectedCardIds.has(card.id)) {
+                this.selectedCardIds.delete(card.id);
+                cardEl.classList.remove('selected');
+              } else {
+                this.selectedCardIds.add(card.id);
+                cardEl.classList.add('selected');
+              }
+              this._updateSelectionUI();
+            });
+
+            frag.appendChild(cardEl);
+          });
+
+          this.el.humanHand.innerHTML = '';
+          this.el.humanHand.appendChild(frag);
+          this._updateSelectionUI();
+        },
+
+        _updateSelectionUI() {
+          const s = this.controller && this.controller.state;
+          if (!s) return;
+
+          const human = s.players[0];
+          const isHumanTurn = s.phase === 'PLAYING' && s.currentPlayerIndex === 0;
+          const chosen = human.hand.filter((c) => this.selectedCardIds.has(c.id));
+
+          this.el.btnPass.disabled = !isHumanTurn || !s.activePlay;
+          this.el.btnClearSel.disabled = chosen.length === 0;
+
+          const preview = this.el.selectionPreview;
+          preview.className = 'selection-preview';
+
+          if (this.isDealing) {
+            preview.textContent = 'Membagikan kartu...';
+            this.el.btnPlay.disabled = true;
+            this.el.btnPass.disabled = true;
+            this.el.btnClearSel.disabled = true;
+            return;
+          }
+
+          if (human.status === PLAYER_STATUS.BOMBED_OUT) {
+            preview.textContent = `Kena Bom • Posisi #${human.finishPosition}`;
+            preview.classList.add('invalid');
+            this.el.btnPlay.disabled = true;
+            return;
+          }
+          if (human.status === PLAYER_STATUS.FINISHED) {
+            preview.textContent = `Selesai • Posisi #${human.finishPosition}`;
+            preview.classList.add('valid');
+            this.el.btnPlay.disabled = true;
+            return;
+          }
+
+          if (!isHumanTurn) {
+            const activeName = s.players[s.currentPlayerIndex]?.name || 'BOT';
+            preview.textContent = s.passedPlayerIds.has(0)
+              ? `Anda Pass • Giliran ${activeName}`
+              : `Giliran ${activeName}...`;
+            this.el.btnPlay.disabled = true;
+            return;
+          }
+
+          if (chosen.length === 0) {
+            preview.textContent = s.isFirstMoveOfMatch
+              ? 'Giliran Anda • Keluarkan 3♣'
+              : s.activePlay
+                ? 'Giliran Anda • Pilih balasan / Pass'
+                : 'Giliran Anda • Buka kombinasi bebas';
+            this.el.btnPlay.disabled = true;
+            return;
+          }
+
+          const validation = RulesEngine.validateMove(s, 0, { action: 'PLAY', cards: chosen });
+          if (validation.valid) {
+            preview.textContent = validation.combo.label;
+            preview.classList.add('valid');
+            this.el.btnPlay.disabled = false;
+          } else {
+            preview.textContent = validation.reason;
+            preview.classList.add('invalid');
+            this.el.btnPlay.disabled = true;
+          }
+        },
+
+        _createCardElement(card, onTable = false) {
+          const el = document.createElement('div');
+          el.className = `playing-card${card.color === 'red' ? ' suit-red' : ''}${onTable ? ' on-table' : ''}`;
+          el.dataset.cardId = card.id;
+          el.setAttribute('aria-label', `${card.rankLabel} ${SUITS[card.suit].name}`);
+
+          const artSvg = CardArtwork.getSvg(card.rankLabel, card.suit);
+          const centerMarkup = artSvg
+            ? `<div class="card-face-art">${artSvg}</div>`
+            : `<div class="card-suit-center">${card.suitSymbol}</div>`;
+
+          el.innerHTML = `
+            <div class="card-corner">
+              <span class="card-rank">${card.rankLabel}</span>
+              <span class="card-suit-sm">${card.suitSymbol}</span>
+            </div>
+            ${centerMarkup}
+            <div class="card-corner bottom">
+              <span class="card-rank">${card.rankLabel}</span>
+              <span class="card-suit-sm">${card.suitSymbol}</span>
+            </div>
+          `;
+          return el;
+        },
+
+        /* =====================================================================
+           STATISTIK & PANEL QA
+           ===================================================================== */
+        _renderStats() {
+          const st = this.stats || StorageManager.loadStats();
+          const winRate = st.gamesPlayed > 0 ? Math.round((st.pos1 / st.gamesPlayed) * 100) : 0;
+
+          const tiles = [
+            { key: 'Total Pertandingan', val: st.gamesPlayed },
+            { key: 'Juara 1 (Win Rate)', val: `${st.pos1} (${winRate}%)` },
+            { key: 'Posisi #2 / #3', val: `${st.pos2} / ${st.pos3}` },
+            { key: 'Posisi #4', val: st.pos4 },
+            { key: 'Bom Dimainkan', val: st.bombsPlayedByHuman },
+            { key: 'Kena Hukuman Bom', val: st.bombedOutCount },
+            { key: 'Win Streak Saat Ini', val: st.currentWinStreak },
+            { key: 'Rekor Win Streak', val: st.bestWinStreak }
+          ];
+
+          this.el.statsGrid.innerHTML = tiles
+            .map(
+              (t) => `
+              <div class="stat-tile">
+                <div class="stat-val">${t.val}</div>
+                <div class="stat-key">${t.key}</div>
+              </div>
+            `
+            )
+            .join('');
+        },
+
+        _runQASuite() {
+          SoundManager.tap();
+          this.el.btnRunQa.disabled = true;
+          this.el.qaLog.style.display = 'block';
+          this.el.qaLog.textContent = 'Menjalankan pengujian unit & simulasi 120 pertandingan BOT...';
+
+          // Beri jeda singkat agar teks status sempat dirender sebelum komputasi QA berjalan
+          setTimeout(() => {
+            try {
+              const t0 = performance.now();
+              const summary = QATestRunner.runAll();
+              const elapsed = Math.round(performance.now() - t0);
+              const lines = [
+                `=== HASIL QA JENDERAL (${summary.passed}/${summary.total} LULUS • ${elapsed} ms) ===`,
+                ''
+              ];
+              summary.results.forEach((r, idx) => {
+                lines.push(
+                  `${idx + 1}. [${r.pass ? 'LULUS' : 'GAGAL'}] ${r.name}${r.error ? `\n   -> ${r.error}` : ''}`
+                );
+              });
+              this.el.qaLog.textContent = lines.join('\n');
+              this._showToast(
+                summary.passed === summary.total
+                  ? `Semua ${summary.total} pengujian QA LULUS!`
+                  : `Ada pengujian gagal (${summary.passed}/${summary.total}).`,
+                summary.passed === summary.total ? 'success' : 'error'
+              );
+            } catch (err) {
+              this.el.qaLog.textContent = `Error QA Runner: ${err && err.message ? err.message : String(err)}`;
+            } finally {
+              this.el.btnRunQa.disabled = false;
+            }
+          }, 40);
+        }
+      };
+
+      window.addEventListener('DOMContentLoaded', () => {
+        App.init();
+      });
+    })();
+  </script>
+</body>
+</html>
